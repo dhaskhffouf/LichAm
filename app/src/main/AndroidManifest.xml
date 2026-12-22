@@ -3,6 +3,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
     <application
         android:allowBackup="true"
@@ -28,5 +30,100 @@
             android:authorities="${applicationId}.apkprovider"
             android:exported="false"
             android:grantUriPermissions="true" />
+
+        <receiver
+            android:name=".widget.WidgetNgay"
+            android:exported="true"
+            android:label="@string/w_ngay">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_ngay" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.WidgetThoiTiet"
+            android:exported="true"
+            android:label="@string/w_thoitiet">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_thoitiet" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.WidgetGio"
+            android:exported="true"
+            android:label="@string/w_gio">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_gio" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.WidgetDai"
+            android:exported="true"
+            android:label="@string/w_dai">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_dai" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.WidgetDongHo"
+            android:exported="true"
+            android:label="@string/w_dongho">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_dongho" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.WidgetToLich"
+            android:exported="true"
+            android:label="@string/w_tolich">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_tolich" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.WidgetThang"
+            android:exported="true"
+            android:label="@string/w_thang">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_thang" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.HeThongReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

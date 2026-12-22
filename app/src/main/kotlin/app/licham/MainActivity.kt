@@ -11,12 +11,22 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.licham.ui.AppModel
 import app.licham.ui.AppRoot
 import app.licham.ui.LichAmTheme
+import app.licham.widget.WidgetCapNhat
+import app.licham.work.Nen
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 
 class MainActivity : ComponentActivity() {
 
     private val prefs by lazy { getSharedPreferences("licham", MODE_PRIVATE) }
+
+    private val phamVi = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private lateinit var model: AppModel
 
     private var offer by mutableStateOf<UpdateOffer?>(null)
     private var checking by mutableStateOf(false)
@@ -32,6 +42,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         autoCheck = prefs.getBoolean(KEY_AUTO_CHECK, true)
+        model = AppModel(this, phamVi)
+        Nen.len(this, false)
 
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -42,6 +54,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             LichAmTheme {
                 AppRoot(
+                    model = model,
                     versionName = Updater.currentVersionName(this@MainActivity),
                     offer = offer,
                     checking = checking,
@@ -57,8 +70,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        model.luotMo = model.luotMo + 1
+        model.capNhatGio()
+    }
+
+    override fun onDestroy() {
+        phamVi.cancel()
+        super.onDestroy()
+    }
+
     override fun onStart() {
         super.onStart()
+        WidgetCapNhat.tatCa(this)
         val first = coldStart
         coldStart = false
         if (!autoCheck) return

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w_ngay">Lịch Âm · Ngày 2×2</string>
+    <string name="w_thoitiet">Lịch Âm · Thời tiết 2×2</string>
+    <string name="w_gio">Lịch Âm · Giờ hoàng đạo 2×2</string>
+    <string name="w_dai">Lịch Âm · Gọn 4×1</string>
+    <string name="w_dongho">Lịch Âm · Đồng hồ 4×2</string>
+    <string name="w_tolich">Lịch Âm · Tờ lịch 4×2</string>
+    <string name="w_thang">Lịch Âm · Cả tháng 4×4</string>
+    <string name="w_mota_ngay">Ngày dương, ngày âm và hoàng đạo</string>
+    <string name="w_mota_thoitiet">Thời tiết tự cập nhật</string>
+    <string name="w_mota_gio">Vòng giờ hoàng đạo trong ngày</string>
+    <string name="w_mota_dai">Gọn một dòng: ngày, âm lịch, thời tiết</string>
+    <string name="w_mota_dongho">Giờ, âm lịch, thời tiết và cả tuần</string>
+    <string name="w_mota_tolich">Tờ lịch, vòng trăng, thời tiết và giờ hoàng đạo</string>
+    <string name="w_mota_thang">Cả tháng kèm ngày âm, thời tiết và ngày lễ</string>
+</resources>
