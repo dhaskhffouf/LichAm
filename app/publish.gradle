@@ -66,8 +66,26 @@ def kiemTraKhoa = {
     if (!kho.isFile()) {
         throw new GradleException("Không thấy file khóa: ${kho}\nTrong keystore.properties hãy viết đường dẫn bằng dấu /")
     }
-    def cert = KeyStore.getInstance(kho, (p['storePassword'] ?: '').toCharArray()).getCertificate(p['keyAlias'] ?: '')
-    if (cert == null) throw new GradleException("Trong ${kho.name} không có keyAlias '${p['keyAlias']}'")
+    // Mở thẳng từng kiểu khóa (PKCS12 rồi JKS) để có lý do lỗi thật, thay vì câu "Unrecognized keystore format" chung chung
+    def matKhau = (p['storePassword'] ?: '').toCharArray()
+    def cert = null
+    def loiCuoi = null
+    ['PKCS12', 'JKS'].each { kieu ->
+        if (cert == null) {
+            try {
+                def ks = KeyStore.getInstance(kieu)
+                kho.withInputStream { ks.load(it, matKhau) }
+                cert = ks.getCertificate(p['keyAlias'] ?: '')
+                if (cert == null) loiCuoi = new Exception("mở được file khóa (kiểu ${kieu}) nhưng không có keyAlias '${p['keyAlias']}'")
+            } catch (Exception e) {
+                loiCuoi = e
+            }
+        }
+    }
+    if (cert == null) {
+        throw new GradleException("Không đọc được khóa trong ${kho}\nLý do thật: ${loiCuoi?.getClass()?.simpleName}: ${loiCuoi?.message}\n"
+                + "Gợi ý: kiểm tra storePassword và keyAlias trong keystore.properties. Mật khẩu có dấu gạch chéo ngược thì phải viết đôi.")
+    }
     def sha = MessageDigest.getInstance('SHA-256').digest(cert.encoded).encodeHex().toString()
     if (khoaDung.isEmpty()) {
         println "SHA-256 của khóa đang dùng: ${sha}\n(Sau lần phát hành đầu, dán dòng này vào biến khoaDung trong app/publish.gradle)"
