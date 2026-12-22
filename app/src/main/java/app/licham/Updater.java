@@ -1,0 +1,277 @@
+package app.licham;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.ProgressDialog;
+import android.content.DialogInterface;
+import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
+import android.widget.Toast;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
+/** Kiểm tra và cài đặt bản cập nhật mới từ GitHub Releases (dhaskhffouf/LichAm). */
+public final class Updater {
+
+    private static final String LATEST_RELEASE_API =
+            "https://api.github.com/repos/dhaskhffouf/LichAm/releases/latest";
+    private static final String USER_AGENT = "LichAm-Android";
+
+    private Updater() {
+    }
+
+    /** Bản build debug (applicationId có đuôi .demo): cài song song với bản chính thức để thử. */
+    public static boolean isDemoBuild(Activity activity) {
+        return activity.getPackageName().endsWith(".demo");
+    }
+
+    public static String currentVersionName(Activity activity) {
+        try {
+            PackageInfo info = activity.getPackageManager()
+                    .getPackageInfo(activity.getPackageName(), 0);
+            return info.versionName != null ? info.versionName : "1.0";
+        } catch (Exception e) {
+            return "1.0";
+        }
+    }
+
+    /** Kết quả mỗi lần kiểm tra (chạy trên luồng giao diện). */
+    public interface Listener {
+        /** Kiểm tra được: offer là bản mới, hoặc null nếu đang dùng bản mới nhất. */
+        void onChecked(UpdateOffer offer);
+
+        /** Không kiểm tra được (mất mạng, GitHub từ chối...). */
+        void onFailed();
+    }
+
+    /** showDialog = false: chỉ báo qua listener, không bật hộp thoại (dùng khi kiểm tra lại lúc quay về app). */
+    public static void check(final Activity activity, final boolean manual, final boolean showDialog,
+                             final Listener listener) {
+        final Handler handler = new Handler(Looper.getMainLooper());
+        if (isDemoBuild(activity)) { // bản thử không tự đòi tải bản chính thức về
+            handler.post(new Runnable() {
+                @Override
+                public void run() {
+                    if (manual) Toast.makeText(activity, "Bản DEMO không có cập nhật tự động", Toast.LENGTH_SHORT).show();
+                    if (listener != null) listener.onChecked(null);
+                }
+            });
+            return;
+        }
+        if (manual) {
+            Toast.makeText(activity, "Đang kiểm tra bản cập nhật…", Toast.LENGTH_SHORT).show();
+        }
+        new Thread() {
+            @Override
+            public void run() {
+                try {
+                    HttpURLConnection conn = (HttpURLConnection) new URL(LATEST_RELEASE_API).openConnection();
+                    conn.setConnectTimeout(10000);
+                    conn.setReadTimeout(15000);
+                    conn.setRequestProperty("Accept", "application/vnd.github+json");
+                    conn.setRequestProperty("User-Agent", USER_AGENT);
+
+                    if (conn.getResponseCode() != 200) {
+                        postFailure(activity, handler, manual, listener, "Không kiểm tra được cập nhật lúc này.");
+                        return;
+                    }
+
+                    InputStream in = conn.getInputStream();
+                    ByteArrayOutputStream buf = new ByteArrayOutputStream();
+                    byte[] tmp = new byte[4096];
+                    int n;
+                    while ((n = in.read(tmp)) != -1) buf.write(tmp, 0, n);
+                    in.close();
+
+                    JSONObject json = new JSONObject(buf.toString("UTF-8"));
+                    final String tagName = json.optString("tag_name", "").trim();
+                    final String notes = json.optString("body", "").trim();
+                    JSONArray assets = json.optJSONArray("assets");
+                    String foundApkUrl = null;
+                    long foundSize = 0;
+                    if (assets != null) {
+                        for (int i = 0; i < assets.length(); i++) {
+                            JSONObject asset = assets.optJSONObject(i);
+                            if (asset == null) continue;
+                            String name = asset.optString("name", "");
+                            if (name.endsWith(".apk")) {
+                                foundApkUrl = asset.optString("browser_download_url", null);
+                                foundSize = asset.optLong("size", 0);
+                                break;
+                            }
+                        }
+                    }
+
+                    final String apkUrl = foundApkUrl;
+                    final long apkSize = foundSize;
+                    final String currentVer = currentVersionName(activity);
+
+                    handler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (activity.isFinishing()) return;
+                            if (apkUrl == null || !UpdatePolicy.isNewerVersion(tagName, currentVer)) {
+                                if (manual) {
+                                    Toast.makeText(activity,
+                                            "Đang dùng bản mới nhất (" + currentVer + ")",
+                                            Toast.LENGTH_SHORT).show();
+                                }
+                                if (listener != null) listener.onChecked(null);
+                                return;
+                            }
+                            UpdateOffer offer = new UpdateOffer(tagName, notes, apkUrl, apkSize);
+                            if (listener != null) listener.onChecked(offer);
+                            if (showDialog) showUpdateDialog(activity, offer, currentVer);
+                        }
+                    });
+                } catch (Exception e) {
+                    postFailure(activity, handler, manual, listener, "Lỗi mạng khi kiểm tra cập nhật.");
+                }
+            }
+        }.start();
+    }
+
+    private static void postFailure(final Activity activity, Handler handler, final boolean manual,
+                                    final Listener listener, final String message) {
+        handler.post(new Runnable() {
+            @Override
+            public void run() {
+                if (activity.isFinishing()) return;
+                if (manual) Toast.makeText(activity, message, Toast.LENGTH_SHORT).show();
+                if (listener != null) listener.onFailed();
+            }
+        });
+    }
+
+    private static void showUpdateDialog(final Activity activity, final UpdateOffer offer, String currentVersion) {
+        String msg = "Phiên bản hiện tại: " + currentVersion
+                + "\nPhiên bản mới: " + offer.versionName();
+        if (!offer.notes.isEmpty()) {
+            msg += "\n\nNội dung mới:\n" + offer.notes;
+        }
+        new AlertDialog.Builder(activity)
+                .setTitle("Có bản cập nhật mới (" + offer.tag + ")")
+                .setMessage(msg)
+                .setNegativeButton("Để sau", null)
+                .setPositiveButton("Cập nhật ngay", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        downloadAndInstall(activity, offer);
+                    }
+                })
+                .show();
+    }
+
+    /** Tải APK về rồi mở bộ cài đặt của Android. Dùng cho nút "Cập nhật ngay" trên thẻ. */
+    public static void downloadAndInstall(final Activity activity, UpdateOffer offer) {
+        final String apkUrl = offer.apkUrl;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                && !activity.getPackageManager().canRequestPackageInstalls()) {
+            Toast.makeText(activity, "Hãy cấp quyền cài đặt ứng dụng không rõ nguồn gốc rồi bấm cập nhật lại.", Toast.LENGTH_LONG).show();
+            Intent permIntent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + activity.getPackageName()));
+            activity.startActivity(permIntent);
+            return;
+        }
+
+        final ProgressDialog progress = new ProgressDialog(activity);
+        progress.setTitle("Đang tải bản cập nhật " + offer.versionName());
+        progress.setMessage("Vui lòng chờ…");
+        progress.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
+        progress.setMax(100);
+        progress.setCancelable(false);
+        progress.show();
+
+        final Handler handler = new Handler(Looper.getMainLooper());
+        new Thread() {
+            @Override
+            public void run() {
+                File updateDir = new File(activity.getCacheDir(), "updates");
+                if (!updateDir.exists()) updateDir.mkdirs();
+                final File apkFile = new File(updateDir, "licham-update.apk");
+                if (apkFile.exists()) apkFile.delete();
+
+                try {
+                    HttpURLConnection conn = (HttpURLConnection) new URL(apkUrl).openConnection();
+                    conn.setInstanceFollowRedirects(true);
+                    conn.setConnectTimeout(15000);
+                    conn.setReadTimeout(30000);
+                    conn.setRequestProperty("User-Agent", USER_AGENT);
+
+                    final int total = conn.getContentLength();
+                    InputStream in = conn.getInputStream();
+                    FileOutputStream out = new FileOutputStream(apkFile);
+                    byte[] buf = new byte[8192];
+                    int downloaded = 0;
+                    int n;
+                    while ((n = in.read(buf)) != -1) {
+                        out.write(buf, 0, n);
+                        downloaded += n;
+                        if (total > 0) {
+                            final int pct = (int) (downloaded * 100L / total);
+                            handler.post(new Runnable() {
+                                @Override
+                                public void run() {
+                                    if (progress.isShowing()) progress.setProgress(pct);
+                                }
+                            });
+                        }
+                    }
+                    out.flush();
+                    out.close();
+                    in.close();
+
+                    handler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (progress.isShowing()) progress.dismiss();
+                            if (!activity.isFinishing()) {
+                                installApk(activity, apkFile);
+                            }
+                        }
+                    });
+                } catch (final Exception e) {
+                    handler.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (progress.isShowing()) progress.dismiss();
+                            if (!activity.isFinishing()) {
+                                Toast.makeText(activity, "Tải bản cập nhật thất bại: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                            }
+                        }
+                    });
+                }
+            }
+        }.start();
+    }
+
+    private static void installApk(Activity activity, File apkFile) {
+        try {
+            Uri uri = new Uri.Builder()
+                    .scheme("content")
+                    .authority(activity.getPackageName() + ".apkprovider")
+                    .appendPath(apkFile.getName())
+                    .build();
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setDataAndType(uri, "application/vnd.android.package-archive");
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            activity.startActivity(intent);
+        } catch (Exception e) {
+            Toast.makeText(activity, "Không mở được bộ cài đặt: " + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+}

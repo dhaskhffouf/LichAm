@@ -1,0 +1,141 @@
+// Phát hành bản mới ngay trong Android Studio. Gõ ở Terminal:   .\gradlew phatHanh
+// Việc nó làm: kiểm tra, tự tăng phiên bản, build APK release đã ký, git push, tạo Release kèm APK LichAm_vX.Y.apk.
+// Cần một lần: cài GitHub CLI (gh auth login) và có keystore.properties (không đưa lên git).
+
+import groovy.json.JsonSlurper
+import java.security.KeyStore
+import java.security.MessageDigest
+
+// SHA-256 của khóa ký. Để trống thì lệnh chỉ IN ra SHA của khóa đang dùng.
+// Sau lần phát hành đầu: dán SHA đó vào đây để từ nay không ai lỡ ký bằng khóa khác (khóa khác thì không cài đè được).
+def khoaDung = ''
+def repo = 'dhaskhffouf/LichAm'
+
+def thuMuc = rootProject.projectDir
+def fileKhoa = rootProject.file('keystore.properties')
+def apk = layout.buildDirectory.file('outputs/apk/release/app-release.apk').get().asFile
+def ghiChu = layout.buildDirectory.file('release-notes.txt').get().asFile
+def fileBuild = file('build.gradle')
+def thongTinApk = layout.buildDirectory.file('outputs/apk/release/output-metadata.json').get().asFile
+
+// Windows: dùng thẳng chỗ cài mặc định, khỏi phụ thuộc PATH
+def ghMacDinh = new File("${System.getenv('ProgramFiles')}\\GitHub CLI\\gh.exe")
+def gh = ghMacDinh.isFile() ? ghMacDinh.path : 'gh'
+
+def chay = { List lenh ->
+    def pb = new ProcessBuilder(lenh.collect { it.toString() }).directory(thuMuc).redirectErrorStream(true)
+    pb.environment().put('GIT_TERMINAL_PROMPT', '0') // thiếu đăng nhập thì báo lỗi, đừng treo
+    pb.environment().put('GH_PROMPT_DISABLED', '1')
+    def p
+    try {
+        p = pb.start()
+    } catch (IOException e) {
+        throw new GradleException("Không chạy được '${lenh[0]}'. Cài xong GitHub CLI / Git thì mở lại Android Studio.")
+    }
+    p.outputStream.close()
+    def ra = p.inputStream.getText('UTF-8').trim()
+    [ma: p.waitFor(), ra: ra]
+}
+
+def batBuoc = { List lenh ->
+    def kq = chay(lenh)
+    if (kq.ma != 0) throw new GradleException("Lỗi khi chạy: ${lenh.join(' ')}\n${kq.ra}")
+    kq.ra
+}
+
+// 1.0 -> 1.1, 1.9 -> 2.0 (số thứ hai chỉ một chữ số)
+def phienBanKe = { String ten ->
+    def hai = (ten =~ /^(\d+)\.(\d)$/)
+    if (hai.matches()) {
+        int n = hai.group(1).toInteger() * 10 + hai.group(2).toInteger() + 1
+        return "${n.intdiv(10)}.${n % 10}".toString()
+    }
+    def cuoi = (ten =~ /^(.*?)(\d+)$/)
+    if (!cuoi.matches()) throw new GradleException("Không hiểu versionName '${ten}'")
+    return cuoi.group(1) + (cuoi.group(2).toInteger() + 1)
+}
+
+def kiemTraKhoa = {
+    if (!fileKhoa.isFile()) {
+        throw new GradleException('Chưa có keystore.properties ở thư mục gốc dự án. Tạo file gồm 4 dòng:\n'
+                + 'storeFile=D:/duong/dan/khoa.jks\nstorePassword=...\nkeyAlias=...\nkeyPassword=...')
+    }
+    def p = new Properties()
+    fileKhoa.withInputStream { p.load(it) }
+    def kho = rootProject.file(p['storeFile'] ?: '')
+    if (!kho.isFile()) {
+        throw new GradleException("Không thấy file khóa: ${kho}\nTrong keystore.properties hãy viết đường dẫn bằng dấu /")
+    }
+    def cert = KeyStore.getInstance(kho, (p['storePassword'] ?: '').toCharArray()).getCertificate(p['keyAlias'] ?: '')
+    if (cert == null) throw new GradleException("Trong ${kho.name} không có keyAlias '${p['keyAlias']}'")
+    def sha = MessageDigest.getInstance('SHA-256').digest(cert.encoded).encodeHex().toString()
+    if (khoaDung.isEmpty()) {
+        println "SHA-256 của khóa đang dùng: ${sha}\n(Sau lần phát hành đầu, dán dòng này vào biến khoaDung trong app/publish.gradle)"
+    } else if (sha != khoaDung) {
+        throw new GradleException('keystore.properties đang trỏ tới khóa KHÁC khóa của bản đang cài.\n'
+                + 'Ký khóa khác thì điện thoại không cài đè được. Hãy dùng đúng file khóa đã dùng từ đầu.')
+    }
+}
+
+// Phiên bản phải chốt trước khi Android dựng bản build, nên làm ngay lúc Gradle đọc file này,
+// và chỉ khi bạn gọi phatHanh (Sync hay build thường không đụng gì).
+if (gradle.startParameter.taskNames.any { it.tokenize(':').last() == 'phatHanh' }) {
+    kiemTraKhoa()
+    def nhanh = batBuoc(['git', 'rev-parse', '--abbrev-ref', 'HEAD'])
+    if (nhanh != 'main') {
+        throw new GradleException("Đang ở nhánh '${nhanh}'. Chỉ phát hành từ nhánh main, gõ: git switch main")
+    }
+    if (chay([gh, 'auth', 'status']).ma != 0) {
+        throw new GradleException('GitHub CLI chưa đăng nhập. Gõ ở Terminal: gh auth login')
+    }
+    def chuaCommit = batBuoc(['git', 'status', '--porcelain'])
+    if (chuaCommit) throw new GradleException("Còn thay đổi chưa commit, hãy commit trước:\n${chuaCommit}")
+
+    def hienTai = android.defaultConfig.versionName
+    def daCo = chay(['git', 'ls-remote', '--exit-code', 'origin', "refs/tags/v${hienTai}"])
+    if (daCo.ma == 0) {
+        if (daCo.ra.tokenize()[0] == batBuoc(['git', 'rev-parse', 'HEAD'])) {
+            throw new GradleException("Chưa có gì mới từ bản v${hienTai}. Commit thay đổi rồi hãy phát hành.")
+        }
+        def ten = phienBanKe(hienTai)
+        int ma = android.defaultConfig.versionCode + 1
+        def cu = fileBuild.getText('UTF-8')
+        def moi = cu.replaceFirst(/(?m)^(\s*versionCode\s*=?\s*)\d+/, '$1' + ma)
+                .replaceFirst(/(?m)^(\s*versionName\s*=?\s*['"])[^'"]*/, '$1' + ten)
+        if (!moi.contains("'${ten}'") && !moi.contains("\"${ten}\"")) {
+            throw new GradleException('Không tìm thấy dòng versionName trong app/build.gradle')
+        }
+        fileBuild.setText(moi, 'UTF-8')
+        android.defaultConfig.versionCode = ma
+        android.defaultConfig.versionName = ten
+        batBuoc(['git', 'commit', '-m', "release: v${ten}", '--', 'app/build.gradle'])
+        println "Tăng phiên bản: ${hienTai} -> ${ten} (versionCode ${ma})"
+    } else if (daCo.ma != 2) { // 2 = chưa có tag này
+        throw new GradleException("Không hỏi được GitHub:\n${daCo.ra}")
+    }
+}
+
+tasks.register('phatHanh') {
+    group = 'licham'
+    description = 'Tăng phiên bản, build APK đã ký và đưa lên GitHub Releases (LichAm_vX.Y.apk)'
+    dependsOn 'assembleRelease'
+    notCompatibleWithConfigurationCache('Tăng phiên bản lúc cấu hình')
+    def tenBan = { android.defaultConfig.versionName }
+    doLast {
+        def ten = tenBan()
+        def tag = "v${ten}".toString()
+        if (!apk.isFile()) throw new GradleException("Không thấy APK đã ký: ${apk}")
+        def trongApk = new JsonSlurper().parse(thongTinApk).elements[0].versionName
+        if (trongApk != ten) throw new GradleException("APK vừa build là bản ${trongApk}, không phải ${ten}. Chạy lại lệnh.")
+        // Tên file trên Releases: LichAm_vX.Y.apk (không dùng app-release.apk)
+        def apkDat = new File(apk.parentFile, "LichAm_v${ten}.apk")
+        apkDat.bytes = apk.bytes
+        batBuoc(['git', 'push', 'origin', 'HEAD']) // chỉ push khi đã build được
+        // Nội dung hiện trong hộp thoại cập nhật: commit gần nhất của bạn
+        ghiChu.setText(batBuoc(['git', 'log', '-1', '--invert-grep', '--grep=^release: v', '--format=%s']), 'UTF-8')
+        def sha = batBuoc(['git', 'rev-parse', 'HEAD'])
+        println batBuoc([gh, 'release', 'create', tag, apkDat.path, '--repo', repo, '--target', sha,
+                         '--title', "Lịch Âm ${ten}", '--notes-file', ghiChu.path])
+        println "Đã phát hành ${tag}: ${apkDat.name}"
+    }
+}

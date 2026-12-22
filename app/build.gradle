@@ -1,0 +1,94 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
+
+// Khóa ký riêng (không nằm trên git). Không có file này thì dùng khóa debug mặc định.
+def keyFile = rootProject.file('keystore.properties')
+def keys = new Properties()
+if (keyFile.exists()) {
+    keyFile.withInputStream { keys.load(it) }
+}
+
+android {
+    namespace 'app.licham'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'app.licham'
+        minSdk 26
+        targetSdk 34
+        // .\gradlew phatHanh tự tăng hai số này (muốn nhảy số thì sửa tay trước khi chạy)
+        versionCode 1
+        versionName '1.0'
+        manifestPlaceholders = [appLabel: 'Lịch Âm']
+    }
+
+    signingConfigs {
+        if (keyFile.exists()) {
+            licham {
+                storeFile rootProject.file(keys['storeFile'])
+                storePassword keys['storePassword']
+                keyAlias keys['keyAlias']
+                keyPassword keys['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            // Bản thử (.\gradlew assembleDebug): ứng dụng riêng, cài song song với bản chính thức, không ghi đè
+            applicationIdSuffix '.demo'
+            versionNameSuffix '-demo'
+            manifestPlaceholders = [appLabel: 'Lịch Âm DEMO']
+            if (keyFile.exists()) signingConfig signingConfigs.licham
+        }
+        release {
+            minifyEnabled false
+            if (keyFile.exists()) signingConfig signingConfigs.licham
+        }
+    }
+
+    buildFeatures {
+        compose true
+    }
+
+    lint {
+        // App cài tay, không lên CH Play nên không bắt buộc targetSdk mới nhất
+        disable 'ExpiredTargetSdkVersion', 'OldTargetApi'
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+        encoding 'UTF-8'
+    }
+
+    packaging {
+        resources {
+            excludes += '/META-INF/{AL2.0,LGPL2.1}'
+        }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_11
+    }
+}
+
+dependencies {
+    implementation platform('androidx.compose:compose-bom:2025.09.00')
+    implementation 'androidx.core:core-ktx:1.17.0'
+    implementation 'androidx.activity:activity-compose:1.11.0'
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.material3:material3'
+
+    // Chỉ dành cho unit test.
+    testImplementation 'junit:junit:4.13.2'
+}
+// Lệnh .\gradlew phatHanh: build và đưa APK lên GitHub Releases
+apply from: 'publish.gradle'
