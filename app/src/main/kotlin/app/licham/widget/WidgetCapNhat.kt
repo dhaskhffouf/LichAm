@@ -11,6 +11,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Build
 import android.os.Bundle
+import android.provider.AlarmClock
 import android.view.View
 import android.widget.Toast
 import android.widget.RemoteViews
@@ -99,10 +100,20 @@ object WidgetCapNhat {
         val d = duLieu(c)
         val anh = WidgetAnh.bitmap(c, loai, w, h, d, cd.widgetKieu)
         val laDongHo = loai == VeWidget.DONG_HO
-        val rv = RemoteViews(c.packageName, if (laDongHo) R.layout.widget_dong_ho else R.layout.widget_anh)
+        val cao = laDongHo && VeWidget.laCao(VeWidget.chieuCaoAo(w, h))
+        val rv = RemoteViews(
+            c.packageName,
+            if (!laDongHo) R.layout.widget_anh else if (cao) R.layout.widget_dong_ho_cao else R.layout.widget_dong_ho,
+        )
         rv.setImageViewBitmap(R.id.anh, anh)
         val mau = WidgetMau.cho(cd.widgetKieu)
-        if (laDongHo) rv.setTextColor(R.id.dongho, mau.chu)
+        if (laDongHo) {
+            rv.setTextColor(R.id.dongho, mau.chu)
+            // Lề của giờ đi theo hệ số phóng của bản vẽ (14dp trái, 2dp trên ở cỡ gốc)
+            val dp = c.resources.displayMetrics.density
+            val he = VeWidget.heSo(w, h)
+            rv.setViewPadding(R.id.dongho, (14f * he * dp).roundToInt(), (2f * he * dp).roundToInt(), 0, 0)
+        }
         // Nút làm mới chỉ có ở các kiểu có thời tiết và còn chỗ trống phía trên bên phải
         val coNut = loai == VeWidget.THOI_TIET || loai == VeWidget.DONG_HO || loai == VeWidget.TO_LICH || loai == VeWidget.THANG
         rv.setViewVisibility(R.id.lammoi, if (coNut) View.VISIBLE else View.GONE)
@@ -125,7 +136,15 @@ object WidgetCapNhat {
         )
         rv.setOnClickPendingIntent(R.id.goc, mo)
         rv.setOnClickPendingIntent(R.id.anh, mo)
-        if (laDongHo) rv.setOnClickPendingIntent(R.id.dongho, mo)
+        if (laDongHo) {
+            // Bấm vào giờ: mở app Đồng hồ của máy (tab Báo thức; từ đó vào Bấm giờ/Hẹn giờ/đặt giờ)
+            val dh = PendingIntent.getActivity(
+                c, 2,
+                Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            rv.setOnClickPendingIntent(R.id.dongho, dh)
+        }
         m.updateAppWidget(id, rv)
     }
 

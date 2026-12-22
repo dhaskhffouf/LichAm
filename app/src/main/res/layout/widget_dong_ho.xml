@@ -13,8 +13,8 @@
 
     <!--
         Giờ thật tự chạy từng phút, phần còn lại của widget là ảnh.
-        Khung giờ chiếm 40% chiều cao và 55% chiều rộng, chữ tự co theo khung nên
-        không bao giờ đè lên dòng ngày bên dưới dù launcher cho widget kích thước nào.
+        Khung giờ chiếm 40% chiều cao và 48% chiều rộng (bản "cao" 52%), chữ tự co theo khung,
+        bấm vào mở app Đồng hồ của máy. Khoảng lề trái/trên do code đặt theo hệ số phóng.
     -->
     <LinearLayout
         android:layout_width="match_parent"
@@ -31,15 +31,15 @@
                 android:id="@+id/dongho"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="55"
-                android:autoSizeMaxTextSize="52dp"
+                android:layout_weight="48"
+                android:autoSizeMaxTextSize="110dp"
                 android:autoSizeMinTextSize="14dp"
                 android:autoSizeStepGranularity="1dp"
                 android:autoSizeTextType="uniform"
-                android:fontFamily="sans-serif-light"
+                android:fontFamily="sans-serif-medium"
                 android:format12Hour="HH:mm"
                 android:format24Hour="HH:mm"
-                android:gravity="start|top"
+                android:gravity="start|center_vertical"
                 android:includeFontPadding="false"
                 android:maxLines="1"
                 android:paddingStart="14dp"
@@ -49,7 +49,7 @@
             <FrameLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="45" />
+                android:layout_weight="52" />
         </LinearLayout>
 
         <FrameLayout
