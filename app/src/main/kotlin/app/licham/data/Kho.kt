@@ -134,6 +134,14 @@ object Kho {
         sp(c).edit().putString("tt_json", json).putString("tt_ten", ten).putLong("tt_luc", luc).apply()
     }
 
+    // ------------------------------------------------- ghim widget
+
+    fun ghiGhimXong(c: Context) {
+        sp(c).edit().putLong("ghim_luc", System.currentTimeMillis()).apply()
+    }
+
+    fun docGhimLuc(c: Context): Long = sp(c).getLong("ghim_luc", 0L)
+
     // ------------------------------------------------------- nhắc đã bắn
 
     fun daBan(c: Context, khoa: String): Boolean = docKhoaDaBan(c).contains(khoa)

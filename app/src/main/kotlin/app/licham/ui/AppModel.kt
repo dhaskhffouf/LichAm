@@ -41,6 +41,9 @@ class AppModel(context: Context, private val scope: CoroutineScope) {
     /** Tăng mỗi lần quay lại app, để các dòng Quyền đọc lại trạng thái. */
     var luotMo by mutableIntStateOf(0)
 
+    /** Tab cần mở do widget yêu cầu (-1 = không có). */
+    var yeuCauTab by mutableIntStateOf(-1)
+
     val homNay: LocalDate get() = gioNay.toLocalDate()
 
     fun capNhatGio() {

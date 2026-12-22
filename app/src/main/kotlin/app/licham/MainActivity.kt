@@ -1,6 +1,7 @@
 package app.licham
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -43,6 +44,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         autoCheck = prefs.getBoolean(KEY_AUTO_CHECK, true)
         model = AppModel(this, phamVi)
+        docTab(intent)
         Nen.len(this, false)
 
         if (Build.VERSION.SDK_INT >= 33 &&
@@ -68,6 +70,18 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        docTab(intent)
+    }
+
+    /** Widget gửi kèm số tab cần mở (1 = Lịch). */
+    private fun docTab(i: Intent?) {
+        val t = i?.getIntExtra(EXTRA_TAB, -1) ?: -1
+        if (t in 0..3) model.yeuCauTab = t
     }
 
     override fun onResume() {
@@ -120,9 +134,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private companion object {
-        const val KEY_AUTO_CHECK = "auto_check"
-        const val KEY_LAST_CHECK = "update_last_check"
-        const val KEY_NOTIFIED_TAG = "update_notified_tag"
+    companion object {
+        const val EXTRA_TAB = "tab"
+        private const val KEY_AUTO_CHECK = "auto_check"
+        private const val KEY_LAST_CHECK = "update_last_check"
+        private const val KEY_NOTIFIED_TAG = "update_notified_tag"
     }
 }

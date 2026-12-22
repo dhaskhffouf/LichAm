@@ -10,4 +10,17 @@
         android:layout_height="match_parent"
         android:importantForAccessibility="no"
         android:scaleType="fitXY" />
+
+    <!-- Nút làm mới: bấm để tải lại thời tiết và vẽ lại ngay -->
+    <ImageView
+        android:id="@+id/lammoi"
+        android:layout_width="30dp"
+        android:layout_height="30dp"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="7dp"
+        android:layout_marginEnd="9dp"
+        android:background="@drawable/bg_lam_moi"
+        android:contentDescription="Làm mới"
+        android:padding="6dp"
+        android:src="@drawable/ic_lam_moi" />
 </FrameLayout>

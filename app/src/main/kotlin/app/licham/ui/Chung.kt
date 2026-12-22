@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -25,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,7 +43,7 @@ fun TieuDe(dongNho: String, ten: String, phai: (@Composable () -> Unit)? = null)
     ) {
         Column(Modifier.weight(1f)) {
             Text(dongNho, color = Palette.Muted, fontSize = 14.sp, maxLines = 1)
-            Text(ten, color = Palette.Navy, fontSize = 32.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(ten, color = Palette.Navy, fontSize = if (ten.length > 11) 27.sp else 32.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
         }
         if (phai != null) phai()
     }
@@ -66,10 +68,10 @@ fun NhanNho(chu: String) {
 /** Viên thuốc nhỏ: nền màu, chữ màu. Bấm được nếu truyền onClick. */
 @Composable
 fun Vien(chu: String, nen: Color, mau: Color, onClick: (() -> Unit)? = null) {
-    var m = Modifier.clip(RoundedCornerShape(50)).background(nen)
+    var m = Modifier.widthIn(max = 230.dp).clip(RoundedCornerShape(50)).background(nen)
     if (onClick != null) m = m.clickable { onClick() }
     Box(m.padding(horizontal = 14.dp, vertical = 7.dp)) {
-        Text(chu, color = mau, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Text(chu, color = mau, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

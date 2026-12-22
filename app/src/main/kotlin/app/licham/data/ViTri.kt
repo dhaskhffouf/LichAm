@@ -10,6 +10,9 @@ import android.location.LocationManager
 import android.os.Build
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.suspendCancellableCoroutine
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 import kotlin.coroutines.resume
@@ -58,15 +61,63 @@ object ViTri {
         return goc
     }
 
-    /** Tên xã/phường/quận nơi đang đứng, null nếu máy không tra được. */
+    /**
+     * Tên nơi đang đứng theo đơn vị hành chính hiện hành: "Phường Gia Cẩm, Phú Thọ".
+     * Ưu tiên dữ liệu bản đồ mở (OpenStreetMap, cập nhật theo bản đồ hành chính mới),
+     * không được thì hỏi bộ tra địa chỉ của máy.
+     */
+    fun tenNoi(c: Context, lat: Double, lon: Double): String? = tenTuBanDo(lat, lon) ?: tenTuMay(c, lat, lon)
+
+    private fun tenTuBanDo(lat: Double, lon: Double): String? {
+        try {
+            val url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=16" +
+                "&accept-language=vi&lat=$lat&lon=$lon"
+            val kn = URL(url).openConnection() as HttpURLConnection
+            kn.connectTimeout = 10_000
+            kn.readTimeout = 12_000
+            kn.setRequestProperty("User-Agent", "LichAm-Android/1.0 (app.licham)")
+            try {
+                if (kn.responseCode != 200) return null
+                val dc = JSONObject(kn.inputStream.bufferedReader().use { it.readText() }).optJSONObject("address") ?: return null
+                return ghepTen(
+                    xaPhuong = dc.docDau("suburb", "quarter", "village", "town", "hamlet", "neighbourhood", "city_district", "municipality"),
+                    tinh = dc.docDau("state", "province", "city", "region"),
+                )
+            } finally {
+                kn.disconnect()
+            }
+        } catch (e: Exception) {
+            return null
+        }
+    }
+
+    private fun JSONObject.docDau(vararg khoa: String): String? {
+        for (k in khoa) {
+            val v = optString(k, "").trim()
+            if (v.isNotEmpty()) return v
+        }
+        return null
+    }
+
+    /** Bỏ chữ "Tỉnh", "Thành phố" ở đầu tên tỉnh cho gọn; giữ nguyên "Phường", "Xã" của xã/phường. */
+    internal fun ghepTen(xaPhuong: String?, tinh: String?): String? {
+        var t = tinh
+        if (t != null) {
+            t = t.removePrefix("Tỉnh ").removePrefix("Thành phố ").trim()
+        }
+        if (xaPhuong.isNullOrEmpty()) return if (t.isNullOrEmpty()) null else t
+        if (t.isNullOrEmpty() || xaPhuong == t) return xaPhuong
+        return "$xaPhuong, $t"
+    }
+
     @Suppress("DEPRECATION")
-    fun tenNoi(c: Context, lat: Double, lon: Double): String? {
+    private fun tenTuMay(c: Context, lat: Double, lon: Double): String? {
         try {
             if (!Geocoder.isPresent()) return null
             val ds = Geocoder(c, Locale("vi", "VN")).getFromLocation(lat, lon, 1)
             val a = if (ds.isNullOrEmpty()) null else ds[0]
             if (a == null) return null
-            return a.subLocality ?: a.locality ?: a.subAdminArea ?: a.adminArea
+            return ghepTen(a.subLocality ?: a.locality ?: a.subAdminArea, a.adminArea)
         } catch (e: Exception) {
             return null
         }

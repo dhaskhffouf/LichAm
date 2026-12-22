@@ -116,6 +116,14 @@
         </receiver>
 
         <receiver
+            android:name=".widget.LamMoiReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".widget.GhimXongReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".widget.HeThongReceiver"
             android:exported="true">
             <intent-filter>

@@ -20,17 +20,20 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -50,7 +53,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.licham.UpdateOffer
+import app.licham.data.Kho
 import app.licham.data.ViTri
+import kotlinx.coroutines.delay
 import app.licham.widget.VeWidget
 import app.licham.widget.WidgetAnh
 
@@ -201,6 +206,9 @@ private fun ManWidget(m: AppModel) {
     var loai by rememberSaveable { mutableIntStateOf(VeWidget.TO_LICH) }
     var thongBao by remember { mutableStateOf("") }
     val mac = VeWidget.kichThuocMacDinh(loai)
+    val coNut = loai == VeWidget.THOI_TIET || loai == VeWidget.DONG_HO || loai == VeWidget.TO_LICH || loai == VeWidget.THANG
+    var luotBam by remember { mutableStateOf(0L) }
+    var huongDan by remember { mutableStateOf(false) }
 
     // Ảnh xem trước vẽ bằng đúng bộ vẽ của widget thật
     val anh = remember(loai, cd.widgetKieu, cd.widgetThoiTiet, cd.widgetGioHD, m.gioNay.minute, m.gioNay.hour, m.thoiTiet, m.suKien) {
@@ -217,11 +225,23 @@ private fun ManWidget(m: AppModel) {
                     .padding(14.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Image(
-                    bitmap = anh, contentDescription = "Xem trước widget",
-                    modifier = Modifier.fillMaxWidth(if (mac[0] < 200f) 0.5f else 1f).aspectRatio(mac[0] / mac[1]),
-                    contentScale = ContentScale.Fit,
-                )
+                Box(Modifier.fillMaxWidth(if (mac[0] < 200f) 0.5f else 1f).aspectRatio(mac[0] / mac[1])) {
+                    Image(
+                        bitmap = anh, contentDescription = "Xem trước widget",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.FillBounds,
+                    )
+                    if (coNut) {
+                        // Giống nút ↻ thật trên widget: góc trên bên phải
+                        Box(
+                            Modifier.align(Alignment.TopEnd).padding(top = 7.dp, end = 9.dp).size(30.dp)
+                                .clip(CircleShape).background(Color(0x26808080)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text("↻", color = if (cd.widgetKieu == 1 || cd.widgetKieu == 2) Color.White else Palette.Navy, fontSize = 17.sp)
+                        }
+                    }
+                }
             }
             Spacer(Modifier.height(10.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -230,9 +250,10 @@ private fun ManWidget(m: AppModel) {
                 }
             }
         }
-        The {
-            Text("Giao diện", color = Palette.Navy, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-        }
+        Text(
+            "Giao diện", color = Palette.Navy, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(start = 24.dp, top = 8.dp, bottom = 2.dp),
+        )
         ChonNgang(listOf("Sáng", "Tối", "Theo nền"), cd.widgetKieu) { m.datCaiDat(cd.copy(widgetKieu = it)) }
         The {
             DongCongTac("Hiện thời tiết", null, cd.widgetThoiTiet) { m.datCaiDat(cd.copy(widgetThoiTiet = it)) }
@@ -240,7 +261,7 @@ private fun ManWidget(m: AppModel) {
             DongCongTac("Hiện giờ hoàng đạo", null, cd.widgetGioHD) { m.datCaiDat(cd.copy(widgetGioHD = it)) }
             KeNgang()
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Tự cập nhật thời tiết", color = Palette.Navy, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text("Cập nhật mỗi", color = Palette.Navy, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 val idx = PHUT.indexOf(cd.phutCapNhat).let { if (it < 0) 1 else it }
                 Row(
                     Modifier.clip(RoundedCornerShape(50)).background(Color(0xFFF3EFE4)).padding(horizontal = 6.dp),
@@ -253,11 +274,42 @@ private fun ManWidget(m: AppModel) {
             }
         }
         NutLon("Thêm widget ra màn hình chính") {
-            thongBao = if (m.ghimWidget(loai)) "Hãy xác nhận trên hộp thoại của hệ thống" else
-                "Launcher này chưa hỗ trợ thêm nhanh. Nhấn giữ màn hình chính, chọn Widget, tìm Lịch Âm."
+            val bam = System.currentTimeMillis()
+            luotBam = bam
+            huongDan = false
+            thongBao = if (m.ghimWidget(loai)) "Hãy xác nhận trên hộp thoại của hệ thống" else ""
+            if (thongBao.isEmpty()) huongDan = true
         }
-        if (thongBao.isNotEmpty()) {
+        // Hệ thống chỉ báo lại khi người dùng đã xác nhận. Sau 3 giây chưa thấy thì hiện hướng dẫn làm tay
+        LaunchedEffect(luotBam) {
+            if (luotBam > 0L) {
+                delay(3000)
+                if (Kho.docGhimLuc(ctx) < luotBam) huongDan = true
+            }
+        }
+        if (thongBao.isNotEmpty() && !huongDan) {
             Text(thongBao, color = Palette.Muted, fontSize = 13.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp))
+        }
+        if (huongDan) {
+            The {
+                Text("Chưa thấy hộp thoại thêm widget?", color = Palette.Navy, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    "Cách 1: nhấn giữ chỗ trống trên màn hình chính, chọn Widget, tìm Lịch Âm rồi kéo ra.",
+                    color = Palette.Muted, fontSize = 14.sp,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Cách 2: một số máy chặn thêm nhanh. Mở Quyền của ứng dụng, bật \"Lối tắt trên màn hình chính\" (hoặc \"Hiển thị trên màn hình chính\"), rồi bấm lại nút trên.",
+                    color = Palette.Muted, fontSize = 14.sp,
+                )
+                Spacer(Modifier.height(10.dp))
+                Vien("Mở quyền của ứng dụng", Palette.Indicator, Palette.Blue) {
+                    ctx.startActivity(
+                        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    )
+                }
+            }
         }
         Text(
             "Android có thể giãn chu kỳ cập nhật khi máy tiết kiệm pin.",

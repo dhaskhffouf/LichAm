@@ -48,6 +48,14 @@ fun AppRoot(
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var hopViTri by remember { mutableStateOf(false) }
 
+    // Bấm widget thì mở thẳng tab được yêu cầu (Lịch)
+    LaunchedEffect(model.yeuCauTab) {
+        if (model.yeuCauTab >= 0) {
+            tab = model.yeuCauTab
+            model.yeuCauTab = -1
+        }
+    }
+
     // Giữ đồng hồ trong app chạy theo phút
     LaunchedEffect(Unit) {
         while (true) {

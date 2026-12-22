@@ -9,8 +9,10 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.os.Build
 import android.os.Bundle
-import android.util.TypedValue
+import android.view.View
+import android.widget.Toast
 import android.widget.RemoteViews
 import app.licham.MainActivity
 import app.licham.R
@@ -99,14 +101,31 @@ object WidgetCapNhat {
         val laDongHo = loai == VeWidget.DONG_HO
         val rv = RemoteViews(c.packageName, if (laDongHo) R.layout.widget_dong_ho else R.layout.widget_anh)
         rv.setImageViewBitmap(R.id.anh, anh)
-        if (laDongHo) {
-            rv.setTextColor(R.id.dongho, WidgetMau.cho(cd.widgetKieu).chu)
-            rv.setTextViewTextSize(R.id.dongho, TypedValue.COMPLEX_UNIT_DIP, 50f)
+        val mau = WidgetMau.cho(cd.widgetKieu)
+        if (laDongHo) rv.setTextColor(R.id.dongho, mau.chu)
+        // Nút làm mới chỉ có ở các kiểu có thời tiết và còn chỗ trống phía trên bên phải
+        val coNut = loai == VeWidget.THOI_TIET || loai == VeWidget.DONG_HO || loai == VeWidget.TO_LICH || loai == VeWidget.THANG
+        rv.setViewVisibility(R.id.lammoi, if (coNut) View.VISIBLE else View.GONE)
+        if (coNut) {
+            rv.setInt(R.id.lammoi, "setColorFilter", mau.chu)
+            rv.setOnClickPendingIntent(
+                R.id.lammoi,
+                PendingIntent.getBroadcast(
+                    c, 1, Intent(c, LamMoiReceiver::class.java).setAction(LamMoiReceiver.HANH_DONG),
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                ),
+            )
         }
+        // Bấm vào widget: mở app ngay tab Lịch
         val mo = PendingIntent.getActivity(
-            c, 0, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            c, 0,
+            Intent(c, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, 1)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         rv.setOnClickPendingIntent(R.id.goc, mo)
+        rv.setOnClickPendingIntent(R.id.anh, mo)
+        if (laDongHo) rv.setOnClickPendingIntent(R.id.dongho, mo)
         m.updateAppWidget(id, rv)
     }
 
@@ -128,7 +147,15 @@ object WidgetCapNhat {
     fun ghim(c: Context, loai: Int): Boolean {
         val m = AppWidgetManager.getInstance(c)
         if (!m.isRequestPinAppWidgetSupported) return false
-        return m.requestPinAppWidget(ComponentName(c, LOP[loai]), null, null)
+        val xong = PendingIntent.getBroadcast(
+            c, 2, Intent(c, GhimXongReceiver::class.java).setAction(GhimXongReceiver.HANH_DONG),
+            PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0),
+        )
+        return try {
+            m.requestPinAppWidget(ComponentName(c, LOP[loai]), null, xong)
+        } catch (e: Exception) {
+            false
+        }
     }
 }
 
@@ -160,5 +187,30 @@ class HeThongReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         WidgetCapNhat.tatCa(context)
         Nen.len(context, true)
+    }
+}
+
+/** Bấm nút làm mới trên widget: tải lại thời tiết rồi vẽ lại mọi widget. */
+class LamMoiReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        Toast.makeText(context, "Đang làm mới…", Toast.LENGTH_SHORT).show()
+        Nen.chayNgay(context)
+    }
+
+    companion object {
+        const val HANH_DONG = "app.licham.LAM_MOI"
+    }
+}
+
+/** Hệ thống báo người dùng đã xác nhận thêm widget ra màn hình chính. */
+class GhimXongReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        Kho.ghiGhimXong(context)
+        Nen.len(context, false)
+        Nen.chayNgay(context)
+    }
+
+    companion object {
+        const val HANH_DONG = "app.licham.GHIM_XONG"
     }
 }

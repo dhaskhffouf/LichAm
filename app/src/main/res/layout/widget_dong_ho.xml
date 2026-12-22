@@ -11,18 +11,62 @@
         android:importantForAccessibility="no"
         android:scaleType="fitXY" />
 
-    <!-- Giờ thật tự chạy từng phút, phần còn lại của widget là ảnh -->
-    <TextClock
-        android:id="@+id/dongho"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="top|start"
-        android:layout_marginStart="15dp"
-        android:layout_marginTop="5dp"
-        android:fontFamily="sans-serif-light"
-        android:format12Hour="HH:mm"
-        android:format24Hour="HH:mm"
-        android:includeFontPadding="false"
-        android:textColor="#FFFFFF"
-        android:textSize="50dp" />
+    <!--
+        Giờ thật tự chạy từng phút, phần còn lại của widget là ảnh.
+        Khung giờ chiếm 40% chiều cao và 55% chiều rộng, chữ tự co theo khung nên
+        không bao giờ đè lên dòng ngày bên dưới dù launcher cho widget kích thước nào.
+    -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="40"
+            android:orientation="horizontal">
+
+            <TextClock
+                android:id="@+id/dongho"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="55"
+                android:autoSizeMaxTextSize="52dp"
+                android:autoSizeMinTextSize="14dp"
+                android:autoSizeStepGranularity="1dp"
+                android:autoSizeTextType="uniform"
+                android:fontFamily="sans-serif-light"
+                android:format12Hour="HH:mm"
+                android:format24Hour="HH:mm"
+                android:gravity="start|top"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:paddingStart="14dp"
+                android:paddingTop="2dp"
+                android:textColor="#FFFFFF" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="45" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="60" />
+    </LinearLayout>
+
+    <ImageView
+        android:id="@+id/lammoi"
+        android:layout_width="30dp"
+        android:layout_height="30dp"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="7dp"
+        android:layout_marginEnd="9dp"
+        android:background="@drawable/bg_lam_moi"
+        android:contentDescription="Làm mới"
+        android:padding="6dp"
+        android:src="@drawable/ic_lam_moi" />
 </FrameLayout>
