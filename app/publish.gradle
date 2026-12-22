@@ -69,22 +69,23 @@ def kiemTraKhoa = {
     // Mở thẳng từng kiểu khóa (PKCS12 rồi JKS) để có lý do lỗi thật, thay vì câu "Unrecognized keystore format" chung chung
     def matKhau = (p['storePassword'] ?: '').toCharArray()
     def cert = null
-    def loiCuoi = null
+    def cacLoi = []
     ['PKCS12', 'JKS'].each { kieu ->
         if (cert == null) {
             try {
                 def ks = KeyStore.getInstance(kieu)
                 kho.withInputStream { ks.load(it, matKhau) }
                 cert = ks.getCertificate(p['keyAlias'] ?: '')
-                if (cert == null) loiCuoi = new Exception("mở được file khóa (kiểu ${kieu}) nhưng không có keyAlias '${p['keyAlias']}'")
+                if (cert == null) cacLoi << "${kieu}: mở được file khóa nhưng không có keyAlias '${p['keyAlias']}'".toString()
             } catch (Exception e) {
-                loiCuoi = e
+                cacLoi << "${kieu}: ${e.getClass().simpleName}: ${e.message}".toString()
             }
         }
     }
     if (cert == null) {
-        throw new GradleException("Không đọc được khóa trong ${kho}\nLý do thật: ${loiCuoi?.getClass()?.simpleName}: ${loiCuoi?.message}\n"
-                + "Gợi ý: kiểm tra storePassword và keyAlias trong keystore.properties. Mật khẩu có dấu gạch chéo ngược thì phải viết đôi.")
+        throw new GradleException("Không đọc được khóa trong ${kho}\n" + cacLoi.join('\n')
+                + "\nMật khẩu đọc được từ keystore.properties dài ${matKhau.length} ký tự (không kể dấu cách đầu dòng), alias đọc được: '${p['keyAlias']}'"
+                + "\nGợi ý: nếu số ký tự nhiều hơn mật khẩu thật thì còn dấu cách thừa ở cuối dòng. Mật khẩu có dấu gạch chéo ngược hoặc chữ có dấu thì cần sửa lại.")
     }
     def sha = MessageDigest.getInstance('SHA-256').digest(cert.encoded).encodeHex().toString()
     if (khoaDung.isEmpty()) {
