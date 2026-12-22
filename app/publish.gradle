@@ -6,9 +6,9 @@ import groovy.json.JsonSlurper
 import java.security.KeyStore
 import java.security.MessageDigest
 
-// SHA-256 của khóa ký. Để trống thì lệnh chỉ IN ra SHA của khóa đang dùng.
-// Sau lần phát hành đầu: dán SHA đó vào đây để từ nay không ai lỡ ký bằng khóa khác (khóa khác thì không cài đè được).
-def khoaDung = ''
+// SHA-256 của khóa ký (đã ghim sau lần phát hành v1.0). Khóa khác thì lệnh từ chối chạy, vì khóa khác không cài đè được lên bản đang cài.
+// Chỉ đổi khi cố ý chuyển sang khóa mới.
+def khoaDung = '89fd4d09202bfde6417f624f5cfa869fea2e0bad64c82845efc4e27ca76271d4'
 def repo = 'dhaskhffouf/LichAm'
 
 def thuMuc = rootProject.projectDir
