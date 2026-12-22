@@ -55,6 +55,19 @@ def phienBanKe = { String ten ->
     return cuoi.group(1) + (cuoi.group(2).toInteger() + 1)
 }
 
+// Từ kết quả `git ls-remote --tags` chọn tag vX.Y lớn nhất (so số, không so chữ): [ten: 'v1.2', sha: '...'] hoặc null
+def tagMoiNhat = { String ra ->
+    def tot = null
+    ra.readLines().each { dong ->
+        def kh = (dong.trim() =~ /^([0-9a-f]{40})\s+refs\/tags\/(v(\d+)\.(\d+))$/)
+        if (kh.matches()) {
+            def x = [sha: kh.group(1), ten: kh.group(2), a: kh.group(3).toInteger(), b: kh.group(4).toInteger()]
+            if (tot == null || x.a > tot.a || (x.a == tot.a && x.b > tot.b)) tot = x
+        }
+    }
+    tot
+}
+
 def kiemTraKhoa = {
     if (!fileKhoa.isFile()) {
         throw new GradleException('Chưa có keystore.properties ở thư mục gốc dự án. Tạo file gồm 4 dòng:\n'
@@ -110,27 +123,34 @@ if (gradle.startParameter.taskNames.any { it.tokenize(':').last() == 'phatHanh' 
     def chuaCommit = batBuoc(['git', 'status', '--porcelain'])
     if (chuaCommit) throw new GradleException("Còn thay đổi chưa commit, hãy commit trước:\n${chuaCommit}")
 
+    // Phiên bản tính từ các tag trên GitHub, KHÔNG tin số ghi trong app/build.gradle:
+    // giải nén bản zip có số cũ đè lên cũng không làm lệnh này tính sai.
+    def hdTag = chay(['git', 'ls-remote', '--tags', '--refs', 'origin', 'v*'])
+    if (hdTag.ma != 0) throw new GradleException("Không hỏi được GitHub:\n${hdTag.ra}")
+    def moiNhat = tagMoiNhat(hdTag.ra)
     def hienTai = android.defaultConfig.versionName
-    def daCo = chay(['git', 'ls-remote', '--exit-code', 'origin', "refs/tags/v${hienTai}"])
-    if (daCo.ma == 0) {
-        if (daCo.ra.tokenize()[0] == batBuoc(['git', 'rev-parse', 'HEAD'])) {
-            throw new GradleException("Chưa có gì mới từ bản v${hienTai}. Commit thay đổi rồi hãy phát hành.")
+    if (moiNhat != null) {
+        if (moiNhat.sha == batBuoc(['git', 'rev-parse', 'HEAD'])) {
+            throw new GradleException("Chưa có gì mới từ bản ${moiNhat.ten}. Commit thay đổi rồi hãy phát hành.")
         }
+        hienTai = moiNhat.ten.substring(1)
         def ten = phienBanKe(hienTai)
-        int ma = android.defaultConfig.versionCode + 1
+        def tt = (ten =~ /^(\d+)\.(\d)$/)
+        int ma = android.defaultConfig.versionCode
+        if (tt.matches()) ma = Math.max(100 + tt.group(1).toInteger() * 10 + tt.group(2).toInteger(), ma)
         def cu = fileBuild.getText('UTF-8')
         def moi = cu.replaceFirst(/(?m)^(\s*versionCode\s*=?\s*)\d+/, '$1' + ma)
                 .replaceFirst(/(?m)^(\s*versionName\s*=?\s*['"])[^'"]*/, '$1' + ten)
         if (!moi.contains("'${ten}'") && !moi.contains("\"${ten}\"")) {
             throw new GradleException('Không tìm thấy dòng versionName trong app/build.gradle')
         }
-        fileBuild.setText(moi, 'UTF-8')
+        if (moi != cu) {
+            fileBuild.setText(moi, 'UTF-8')
+            batBuoc(['git', 'commit', '-m', "release: v${ten}", '--', 'app/build.gradle'])
+        }
         android.defaultConfig.versionCode = ma
         android.defaultConfig.versionName = ten
-        batBuoc(['git', 'commit', '-m', "release: v${ten}", '--', 'app/build.gradle'])
         println "Tăng phiên bản: ${hienTai} -> ${ten} (versionCode ${ma})"
-    } else if (daCo.ma != 2) { // 2 = chưa có tag này
-        throw new GradleException("Không hỏi được GitHub:\n${daCo.ra}")
     }
 }
 
