@@ -23,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -49,58 +48,54 @@ private val XamNen = Color(0xFFEAF0F8)
 @Composable
 fun ManHomNay(m: AppModel, moViTri: () -> Unit) {
     val hom = m.homNay
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        TieuDe("${TiengViet.thu(hom)} · ${TiengViet.ngayDayDu(hom)}", "Hôm nay") {
-            Vien("📍 " + m.viTri.ten, Color.White, Palette.Navy, moViTri)
+    NenKinhF {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            TieuDe("${TiengViet.thu(hom)} · ${TiengViet.ngayDayDu(hom)}", "Hôm nay") {
+                Vien("📍 " + m.viTri.ten, Palette.Kinh, Palette.Navy, moViTri)
+            }
+            TheAmLich(m)
+            TheGioHoangDao(m)
+            TheThoiTietNho(m.thoiTiet)
+            TheSapToi(m)
+            Spacer(Modifier.height(20.dp))
         }
-        TheAmLich(m)
-        TheGioHoangDao(m)
-        TheThoiTietNho(m.thoiTiet)
-        TheSapToi(m)
-        Spacer(Modifier.height(20.dp))
     }
 }
 
+/** Thẻ "tờ lịch bóc" kiểu Mẫu F: kính mờ trong suốt trên nền gradient, số ngày âm to giữa vòng tuổi trăng. */
 @Composable
 private fun TheAmLich(m: AppModel) {
     val tt = AmLich.thongTin(m.homNay)
     val tiet = AmLich.tietKhiHomNay(m.homNay)
-    Box(
-        Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth()
-            .clip(RoundedCornerShape(30.dp))
-            .background(Brush.linearGradient(listOf(Palette.Blue, Palette.Sky))),
-    ) {
-        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(116.dp), contentAlignment = Alignment.Center) {
+    TheKinh(bo = 30.dp) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("ÂM LỊCH", color = Palette.Navy.copy(alpha = 0.6f), fontSize = 12.sp, letterSpacing = 2.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.height(6.dp))
+            Box(Modifier.size(132.dp), contentAlignment = Alignment.Center) {
                 val tuoi = tt.am.ngay / 30f
                 Canvas(Modifier.fillMaxSize()) {
-                    val day = 9.dp.toPx()
+                    val day = 10.dp.toPx()
                     val canh = size.minDimension - day
                     val goc = Offset(day / 2, day / 2)
-                    drawArc(Color.White.copy(alpha = 0.3f), 0f, 360f, false, goc, Size(canh, canh), style = Stroke(day))
-                    drawArc(Color.White, -90f, 360f * tuoi, false, goc, Size(canh, canh), style = Stroke(day, cap = StrokeCap.Round))
+                    drawArc(Palette.Navy.copy(alpha = 0.10f), 0f, 360f, false, goc, Size(canh, canh), style = Stroke(day))
+                    drawArc(Palette.KinhHong, -90f, 360f * tuoi, false, goc, Size(canh, canh), style = Stroke(day, cap = StrokeCap.Round))
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(tt.am.ngay.toString(), color = Color.White, fontSize = 44.sp, fontWeight = FontWeight.Bold)
-                    Text("tháng ${tt.am.thang}${if (tt.am.nhuan) "N" else ""} ÂL", color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp)
+                    Text(tt.am.ngay.toString(), color = Palette.Navy, fontSize = 50.sp, fontWeight = FontWeight.Bold)
+                    Text("tháng ${tt.am.thang}${if (tt.am.nhuan) "N" else ""} ÂL", color = Palette.Muted, fontSize = 12.sp)
                 }
             }
-            Spacer(Modifier.width(16.dp))
-            Column {
-                Text("ÂM LỊCH", color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp, letterSpacing = 2.sp, fontWeight = FontWeight.SemiBold)
-                Text("Ngày ${tt.canChiNgay()}", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                Text("Tháng ${tt.canChiThang()}", color = Color.White.copy(alpha = 0.9f), fontSize = 15.sp)
-                Text("Năm ${tt.canChiNam()}", color = Color.White.copy(alpha = 0.9f), fontSize = 15.sp)
-                Spacer(Modifier.height(8.dp))
-                if (tt.hoangDao) {
-                    Vien("Hoàng đạo · ${tt.sao}", Vang, Palette.Navy)
-                } else {
-                    Vien("Hắc đạo · ${tt.sao}", Color.White.copy(alpha = 0.3f), Color.White)
-                }
-                if (tiet != null) {
-                    Spacer(Modifier.height(6.dp))
-                    Vien("Tiết $tiet", Color.White.copy(alpha = 0.3f), Color.White)
-                }
+            Spacer(Modifier.height(10.dp))
+            Text("Ngày ${tt.canChiNgay()} · Năm ${tt.canChiNam()}", color = Palette.Navy, fontSize = 15.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(2.dp))
+            Text("Tháng ${tt.canChiThang()}", color = Palette.Muted, fontSize = 13.sp)
+            Spacer(Modifier.height(14.dp))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.Navy.copy(alpha = 0.08f)))
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (tt.hoangDao) Vien("Hoàng đạo · ${tt.sao}", Palette.HoangDaoNen, Palette.HoangDaoChu)
+                else Vien("Hắc đạo · ${tt.sao}", Palette.KinhNhat, Palette.Navy)
+                if (tiet != null) Vien("Tiết $tiet", Palette.KinhNhat, Palette.Navy)
             }
         }
     }
@@ -114,7 +109,7 @@ private fun TheGioHoangDao(m: AppModel) {
     for (g in tt.gioHoangDao) tot[g.chi] = true
     val kim = GioLogic.viTriTrenDai(gio).toFloat() / 12f
     val kq = GioLogic.ketTiep(tt.gioHoangDao, gio)
-    The {
+    TheKinh {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Giờ hoàng đạo", color = Palette.Navy, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Text("Bây giờ %02d:%02d".format(gio.hour, gio.minute), color = Palette.Muted, fontSize = 13.sp)
@@ -157,10 +152,10 @@ private fun TheGioHoangDao(m: AppModel) {
 
 @Composable
 private fun TheThoiTietNho(tt: ThoiTiet?) {
-    The {
+    TheKinh {
         if (tt == null) {
             Text("Đang chờ dữ liệu thời tiết…", color = Palette.Muted, fontSize = 15.sp)
-            return@The
+            return@TheKinh
         }
         val hom = tt.theoNgay.firstOrNull()
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -180,7 +175,7 @@ private fun TheThoiTietNho(tt: ThoiTiet?) {
 @Composable
 private fun TheSapToi(m: AppModel) {
     val ds = SapToi.tao(m.suKien, true, m.homNay, 14).take(4)
-    The {
+    TheKinh {
         Text("Sắp tới", color = Palette.Navy, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
         if (ds.isEmpty()) {

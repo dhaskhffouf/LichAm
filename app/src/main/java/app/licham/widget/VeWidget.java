@@ -154,8 +154,8 @@ public final class VeWidget {
         String s = t.loaiNgay() + " · " + t.sao;
         float rong = rongChu(s, co, MED) + cao * 0.9f;
         if (toiDa > 0 && rong > toiDa) co = co * toiDa / rong;
-        chip(s, x, top, cao, co, t.hoangDao ? WidgetMau.alpha(WidgetMau.VANG, 0.95f) : m.chip,
-                t.hoangDao ? WidgetMau.NAVY : m.chu);
+        chip(s, x, top, cao, co, t.hoangDao ? WidgetMau.alpha(WidgetMau.XANH_LA, 0.22f) : m.chip,
+                t.hoangDao ? WidgetMau.XANH_LA_DAM : m.chu);
     }
 
     private void vong(float cx, float cy, float r, float day, float tienDo, int nenVong, int mau) {
@@ -451,7 +451,7 @@ public final class VeWidget {
         RectF to = new RectF(pd, pd, pd + tw, pd + cao);
         p.reset();
         p.setAntiAlias(true);
-        p.setShader(new LinearGradient(to.left, to.top, to.right, to.bottom, WidgetMau.XANH, WidgetMau.TROI, Shader.TileMode.CLAMP));
+        p.setShader(new LinearGradient(to.left, to.top, to.right, to.bottom, WidgetMau.F_HONG, WidgetMau.F_TIM, Shader.TileMode.CLAMP));
         c.drawRoundRect(to, 16, 16, p);
         float tcx = to.centerX();
         chu("THÁNG " + t.duong.getMonthValue(), tcx, to.top + 17, 9.5f, 0xE6FFFFFF, MED, Paint.Align.CENTER, tw - 8, 0.12f);

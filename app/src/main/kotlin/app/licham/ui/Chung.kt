@@ -5,8 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -57,6 +59,23 @@ fun The(modifier: Modifier = Modifier, noiDung: @Composable () -> Unit) {
         modifier = modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth(),
         shape = RoundedCornerShape(26.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
+    ) {
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) { noiDung() }
+    }
+}
+
+/** Nền gradient hồng-xanh dương-xanh lá nhạt của Mẫu F, phủ kín màn hình. Dùng cho "Hôm nay" và "Lịch". */
+@Composable
+fun NenKinhF(noiDung: @Composable BoxScope.() -> Unit) {
+    Box(Modifier.fillMaxSize().background(Palette.NenF), content = noiDung)
+}
+
+/** Thẻ kính mờ (Liquid Glass) của Mẫu F: nền trắng trong suốt trên nền gradient, không phải thẻ trắng đục như [The]. */
+@Composable
+fun TheKinh(modifier: Modifier = Modifier, bo: Dp = 26.dp, nen: Color = Palette.Kinh, noiDung: @Composable () -> Unit) {
+    Box(
+        modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth()
+            .clip(RoundedCornerShape(bo)).background(nen),
     ) {
         Column(Modifier.padding(horizontal = 18.dp, vertical = 16.dp)) { noiDung() }
     }

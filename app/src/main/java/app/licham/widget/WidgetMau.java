@@ -14,6 +14,9 @@ public final class WidgetMau {
     public static final int TROI = 0xFF8FD6FF;
     public static final int NAVY = 0xFF14213D;
     public static final int XANH_LA = 0xFF2ECC71;
+    public static final int XANH_LA_DAM = 0xFF1F7A4D;  // chữ nhãn "Hoàng Đạo" đọc rõ trên chip xanh lá nhạt
+    public static final int F_HONG = 0xFFFF9A8B;  // ô ngày của widget Tờ lịch (gradient san hô → tím, đồng bộ Mẫu F)
+    public static final int F_TIM = 0xFFA391E8;
 
     public final int kieu;
     public final int kinhTren;

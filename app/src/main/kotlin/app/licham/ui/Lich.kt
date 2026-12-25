@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -63,25 +64,27 @@ fun ManLich(m: AppModel) {
     var doiNgay by remember { mutableStateOf(false) }
     var them by remember { mutableStateOf(false) }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        if (tab == 0) {
-            val a1 = AmLich.sangAm(thang.atDay(1))
-            val a2 = AmLich.sangAm(thang.atEndOfMonth())
-            val thangAm = if (a1.thang == a2.thang) "Tháng ${a1.thang}" else "Tháng ${a1.thang}–${a2.thang}"
-            val nam = AmLich.thongTin(thang.atDay(15)).canChiNam()
-            TieuDe("$thangAm ÂL · năm $nam", "Tháng ${thang.monthValue} · ${thang.year}") {
-                Vien("⇄ Đổi ngày", Palette.Indicator, Palette.Blue) { doiNgay = true }
+    NenKinhF {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            if (tab == 0) {
+                val a1 = AmLich.sangAm(thang.atDay(1))
+                val a2 = AmLich.sangAm(thang.atEndOfMonth())
+                val thangAm = if (a1.thang == a2.thang) "Tháng ${a1.thang}" else "Tháng ${a1.thang}–${a2.thang}"
+                val nam = AmLich.thongTin(thang.atDay(15)).canChiNam()
+                TieuDe("$thangAm ÂL · năm $nam", "Tháng ${thang.monthValue} · ${thang.year}") {
+                    Vien("⇄ Đổi ngày", Palette.Kinh, Palette.Navy) { doiNgay = true }
+                }
+            } else {
+                TieuDe("Tự nhắc theo ngày âm mỗi năm", "Sự kiện")
             }
-        } else {
-            TieuDe("Tự nhắc theo ngày âm mỗi năm", "Sự kiện")
+            ChonNgang(listOf("Tháng", "Sự kiện"), tab) { tab = it }
+            if (tab == 0) {
+                LichThang(m, thang, chon, { thang = it }, { chon = it })
+            } else {
+                DanhSachSuKien(m) { them = true }
+            }
+            Spacer(Modifier.height(20.dp))
         }
-        ChonNgang(listOf("Tháng", "Sự kiện"), tab) { tab = it }
-        if (tab == 0) {
-            LichThang(m, thang, chon, { thang = it }, { chon = it })
-        } else {
-            DanhSachSuKien(m) { them = true }
-        }
-        Spacer(Modifier.height(20.dp))
     }
 
     if (doiNgay) {
@@ -104,14 +107,14 @@ private fun LichThang(m: AppModel, thang: YearMonth, chon: LocalDate, doiThang: 
     val luoi = remember(thang) { LuoiThang.tao(thang) }
     val suKien = m.suKien
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Vien("‹ Trước", Color.White, Palette.Navy) { doiThang(thang.minusMonths(1)) }
-        Vien("Hôm nay", Color.White, Palette.Blue) {
+        Vien("‹ Trước", Palette.Kinh, Palette.Navy) { doiThang(thang.minusMonths(1)) }
+        Vien("Hôm nay", Palette.HoangDaoNen, Palette.KinhHong) {
             doiThang(YearMonth.from(m.homNay))
             doiChon(m.homNay)
         }
-        Vien("Sau ›", Color.White, Palette.Navy) { doiThang(thang.plusMonths(1)) }
+        Vien("Sau ›", Palette.Kinh, Palette.Navy) { doiThang(thang.plusMonths(1)) }
     }
-    The {
+    TheKinh {
         Row(Modifier.fillMaxWidth()) {
             for (w in DayOfWeek.values()) {
                 Text(
@@ -151,9 +154,14 @@ private fun OLich(modifier: Modifier, o: LuoiThang.O, chon: Boolean, homNay: Boo
     val mo = if (o.trongThang) 1f else 0.4f
     val chuDuong = if (chon) Color.White else if (cn) Palette.Coral.copy(alpha = mo) else Palette.Navy.copy(alpha = mo)
     val chuAm = if (chon) Color.White.copy(alpha = 0.9f) else if (o.ram) SanHoChu else Palette.Muted.copy(alpha = mo)
+    val nenGradChon = Brush.linearGradient(listOf(Color(0xFFFF9A8B), Color(0xFFA391E8)))
     Box(
         modifier.height(56.dp).padding(horizontal = 2.dp).clip(RoundedCornerShape(16.dp))
-            .background(if (chon) Palette.Blue else if (homNay) Palette.Indicator else Color.Transparent)
+            .then(
+                if (chon) Modifier.background(nenGradChon)
+                else if (homNay) Modifier.background(Palette.HomNayNen)
+                else Modifier.background(Color.Transparent),
+            )
             .clickable { bam() },
         contentAlignment = Alignment.Center,
     ) {
@@ -179,7 +187,7 @@ private fun ChiTietNgay(m: AppModel, ngay: LocalDate, doiChon: (LocalDate) -> Un
     val tt = AmLich.thongTin(ngay)
     val le = SapToi.leTrongNgay(ngay)
     val riengHomNay = m.suKien.filter { SuKienLogic.xayRaVao(it, ngay) }
-    The {
+    TheKinh {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("${TiengViet.thu(ngay)}, ${TiengViet.ngayDayDu(ngay)}", color = Palette.Navy, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             if (ngay != m.homNay) {
@@ -196,9 +204,9 @@ private fun ChiTietNgay(m: AppModel, ngay: LocalDate, doiChon: (LocalDate) -> Un
         )
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (tt.hoangDao) Vien("Hoàng đạo · ${tt.sao}", Vang, Palette.Navy) else Vien("Hắc đạo · ${tt.sao}", XamNen, Palette.Navy)
+            if (tt.hoangDao) Vien("Hoàng đạo · ${tt.sao}", Palette.HoangDaoNen, Palette.HoangDaoChu) else Vien("Hắc đạo · ${tt.sao}", Palette.KinhNhat, Palette.Navy)
             val tiet = AmLich.tietKhiHomNay(ngay)
-            if (tiet != null) Vien("Tiết $tiet", XamNen, Palette.Navy)
+            if (tiet != null) Vien("Tiết $tiet", Palette.KinhNhat, Palette.Navy)
         }
         for (ten in le) {
             Spacer(Modifier.height(6.dp))
@@ -225,7 +233,7 @@ private fun DanhSachSuKien(m: AppModel, them: () -> Unit) {
         val d = SuKienLogic.lanXuatHien(s, hom)
         if (d == null) null else Pair(s, d)
     }.sortedBy { it.second }
-    The {
+    TheKinh {
         if (dong.isEmpty()) {
             Text("Chưa có sự kiện nào", color = Palette.Navy, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
             Text("Thêm giỗ, sinh nhật, ngày kỷ niệm. App sẽ tự nhắc theo ngày âm hoặc dương mỗi năm.", color = Palette.Muted, fontSize = 14.sp)
@@ -264,7 +272,7 @@ private fun DanhSachSuKien(m: AppModel, them: () -> Unit) {
             }
         }
     }
-    The {
+    TheKinh {
         Text("Lễ Tết sắp tới", color = Palette.Navy, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(6.dp))
         for (le in SapToi.leLonSapToi(hom, 4)) {
