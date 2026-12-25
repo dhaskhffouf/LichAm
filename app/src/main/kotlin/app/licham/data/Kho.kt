@@ -19,6 +19,12 @@ data class CaiDat(
     val widgetThoiTiet: Boolean = true,
     val widgetGioHD: Boolean = true,
     val phutCapNhat: Int = 30,
+    /** Độ đậm chữ số đồng hồ trên widget: 0 = Nhạt, 1 = Vừa, 2 = Đậm. */
+    val dongHoDam: Int = 1,
+    /** Cỡ chữ số đồng hồ trên widget: 0 = Nhỏ, 1 = Vừa, 2 = Lớn. */
+    val dongHoCo: Int = 1,
+    /** Độ trong của nền kính mờ mọi widget: 0 = Mờ đục, 1 = Trong suốt. 0.5 ≈ như trước đây. */
+    val kinhTrongSuot: Float = 0.5f,
 )
 
 /** Mọi thứ lưu trên máy (SharedPreferences "licham"). */
@@ -66,6 +72,9 @@ object Kho {
             widgetThoiTiet = s.getBoolean("cd_w_tt", mac.widgetThoiTiet),
             widgetGioHD = s.getBoolean("cd_w_gio", mac.widgetGioHD),
             phutCapNhat = s.getInt("cd_phut", mac.phutCapNhat).coerceIn(15, 240),
+            dongHoDam = s.getInt("cd_dh_dam", mac.dongHoDam).coerceIn(0, 2),
+            dongHoCo = s.getInt("cd_dh_co", mac.dongHoCo).coerceIn(0, 2),
+            kinhTrongSuot = s.getFloat("cd_kinh", mac.kinhTrongSuot).coerceIn(0f, 1f),
         )
     }
 
@@ -78,6 +87,9 @@ object Kho {
             .putBoolean("cd_w_tt", cd.widgetThoiTiet)
             .putBoolean("cd_w_gio", cd.widgetGioHD)
             .putInt("cd_phut", cd.phutCapNhat)
+            .putInt("cd_dh_dam", cd.dongHoDam)
+            .putInt("cd_dh_co", cd.dongHoCo)
+            .putFloat("cd_kinh", cd.kinhTrongSuot)
             .apply()
     }
 

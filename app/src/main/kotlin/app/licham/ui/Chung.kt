@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -120,6 +122,23 @@ fun DongCongTac(ten: String, moTa: String?, bat: Boolean, doi: (Boolean) -> Unit
 @Composable
 fun KeNgang() {
     Box(Modifier.fillMaxWidth().height(1.dp).background(Palette.Line))
+}
+
+/** Thanh trượt liên tục 0f..1f, có nhãn hai đầu (ví dụ "Mờ đục" … "Trong suốt"). */
+@Composable
+fun ThanhTruot(gia: Float, nhanTrai: String, nhanPhai: String, doi: (Float) -> Unit) {
+    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp).fillMaxWidth()) {
+        Slider(
+            value = gia,
+            onValueChange = doi,
+            valueRange = 0f..1f,
+            colors = SliderDefaults.colors(thumbColor = Palette.Blue, activeTrackColor = Palette.Blue),
+        )
+        Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp)) {
+            Text(nhanTrai, color = Palette.Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
+            Text(nhanPhai, color = Palette.Muted, fontSize = 12.sp)
+        }
+    }
 }
 
 @Composable

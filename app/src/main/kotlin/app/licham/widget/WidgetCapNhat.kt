@@ -45,6 +45,8 @@ object WidgetAnh {
         d.hienThoiTiet = cd.widgetThoiTiet
         d.hienGioHD = cd.widgetGioHD
         d.veGio = veGio
+        d.dongHoDam = cd.dongHoDam
+        d.dongHoCo = cd.dongHoCo
         val tt = Kho.docThoiTiet(c)
         if (tt != null) {
             val homNay = tt.theoNgay.firstOrNull()
@@ -70,14 +72,14 @@ object WidgetAnh {
     }
 
     /** Vẽ widget ra ảnh kích thước wDp × hDp (có hạ độ phân giải nếu quá lớn để khỏi tràn bộ nhớ). */
-    fun bitmap(c: Context, loai: Int, wDp: Float, hDp: Float, d: WidgetDuLieu, kieu: Int): Bitmap {
+    fun bitmap(c: Context, loai: Int, wDp: Float, hDp: Float, d: WidgetDuLieu, kieu: Int, trongSuot: Float = 0.5f): Bitmap {
         var den = c.resources.displayMetrics.density
         val diemAnh = wDp * den * hDp * den
         if (diemAnh > 1_100_000f) den *= sqrt(1_100_000f / diemAnh)
         val bm = Bitmap.createBitmap(max(1, (wDp * den).roundToInt()), max(1, (hDp * den).roundToInt()), Bitmap.Config.ARGB_8888)
         val cv = Canvas(bm)
         cv.scale(den, den)
-        VeWidget.ve(cv, loai, wDp, hDp, d, WidgetMau.cho(kieu))
+        VeWidget.ve(cv, loai, wDp, hDp, d, WidgetMau.cho(kieu, trongSuot))
         return bm
     }
 }
@@ -98,16 +100,19 @@ object WidgetCapNhat {
         if (h < 40f) h = mac[1]
         val cd = Kho.docCaiDat(c)
         val d = duLieu(c)
-        val anh = WidgetAnh.bitmap(c, loai, w, h, d, cd.widgetKieu)
+        val anh = WidgetAnh.bitmap(c, loai, w, h, d, cd.widgetKieu, cd.kinhTrongSuot)
         val laDongHo = loai == VeWidget.DONG_HO
         val cao = laDongHo && VeWidget.laCao(VeWidget.chieuCaoAo(w, h))
         val rv = RemoteViews(
             c.packageName,
-            if (!laDongHo) R.layout.widget_anh else if (cao) R.layout.widget_dong_ho_cao else R.layout.widget_dong_ho,
+            if (!laDongHo) R.layout.widget_anh else layoutDongHo(cd.dongHoCo, cao),
         )
         rv.setImageViewBitmap(R.id.anh, anh)
-        val mau = WidgetMau.cho(cd.widgetKieu)
+        val mau = WidgetMau.cho(cd.widgetKieu, cd.kinhTrongSuot)
         if (laDongHo) {
+            // Độ đậm: RemoteViews không set Typeface trực tiếp được, nên gọi setTextAppearance
+            // (một style riêng cho mỗi mức, xem res/values/styles.xml) rồi mới đặt màu chữ đè lên.
+            rv.setInt(R.id.dongho, "setTextAppearance", kieuChuDongHo(cd.dongHoDam))
             rv.setTextColor(R.id.dongho, mau.chu)
             // Lề của giờ đi theo hệ số phóng của bản vẽ (14dp trái, 2dp trên ở cỡ gốc)
             val dp = c.resources.displayMetrics.density
@@ -149,6 +154,20 @@ object WidgetCapNhat {
     }
 
     private fun duLieu(c: Context): WidgetDuLieu = WidgetAnh.duLieu(c, false)
+
+    /** Chọn file layout đồng hồ theo cỡ chữ đã đặt (0 Nhỏ/1 Vừa/2 Lớn) và theo widget có đang ở bố cục "cao" không. */
+    private fun layoutDongHo(dongHoCo: Int, cao: Boolean): Int = when (dongHoCo) {
+        0 -> if (cao) R.layout.widget_dong_ho_nho_cao else R.layout.widget_dong_ho_nho
+        2 -> if (cao) R.layout.widget_dong_ho_lon_cao else R.layout.widget_dong_ho_lon
+        else -> if (cao) R.layout.widget_dong_ho_cao else R.layout.widget_dong_ho
+    }
+
+    /** Style TextAppearance khớp với độ đậm đã đặt (0 Nhạt/1 Vừa/2 Đậm). */
+    private fun kieuChuDongHo(dongHoDam: Int): Int = when (dongHoDam) {
+        0 -> R.style.DongHoNhat
+        2 -> R.style.DongHoDam
+        else -> R.style.DongHoVua
+    }
 
     /** Vẽ lại mọi widget đang có trên màn hình chính. */
     fun tatCa(c: Context) {

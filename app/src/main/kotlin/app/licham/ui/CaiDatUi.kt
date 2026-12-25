@@ -207,13 +207,17 @@ private fun ManWidget(m: AppModel) {
     var thongBao by remember { mutableStateOf("") }
     val mac = VeWidget.kichThuocMacDinh(loai)
     val coNut = loai == VeWidget.THOI_TIET || loai == VeWidget.DONG_HO || loai == VeWidget.TO_LICH || loai == VeWidget.THANG
+    val laDongHo = loai == VeWidget.DONG_HO
     var luotBam by remember { mutableStateOf(0L) }
     var huongDan by remember { mutableStateOf(false) }
 
     // Ảnh xem trước vẽ bằng đúng bộ vẽ của widget thật
-    val anh = remember(loai, cd.widgetKieu, cd.widgetThoiTiet, cd.widgetGioHD, m.gioNay.minute, m.gioNay.hour, m.thoiTiet, m.suKien) {
+    val anh = remember(
+        loai, cd.widgetKieu, cd.widgetThoiTiet, cd.widgetGioHD, cd.dongHoDam, cd.dongHoCo, cd.kinhTrongSuot,
+        m.gioNay.minute, m.gioNay.hour, m.thoiTiet, m.suKien,
+    ) {
         val d = WidgetAnh.duLieu(ctx, true)
-        WidgetAnh.bitmap(ctx, loai, mac[0], mac[1], d, cd.widgetKieu).asImageBitmap()
+        WidgetAnh.bitmap(ctx, loai, mac[0], mac[1], d, cd.widgetKieu, cd.kinhTrongSuot).asImageBitmap()
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -255,6 +259,23 @@ private fun ManWidget(m: AppModel) {
             modifier = Modifier.padding(start = 24.dp, top = 8.dp, bottom = 2.dp),
         )
         ChonNgang(listOf("Sáng", "Tối", "Theo nền"), cd.widgetKieu) { m.datCaiDat(cd.copy(widgetKieu = it)) }
+        Text(
+            "Độ trong kính (Liquid Glass)", color = Palette.Navy, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 24.dp, top = 10.dp, bottom = 2.dp),
+        )
+        ThanhTruot(cd.kinhTrongSuot, "Mờ đục", "Trong suốt") { m.datCaiDat(cd.copy(kinhTrongSuot = it)) }
+        if (laDongHo) {
+            Text(
+                "Độ đậm số đồng hồ", color = Palette.Navy, fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(start = 24.dp, top = 12.dp, bottom = 2.dp),
+            )
+            ChonNgang(listOf("Nhạt", "Vừa", "Đậm"), cd.dongHoDam) { m.datCaiDat(cd.copy(dongHoDam = it)) }
+            Text(
+                "Kích thước số đồng hồ", color = Palette.Navy, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(start = 24.dp, top = 8.dp, bottom = 2.dp),
+            )
+            ChonNgang(listOf("Nhỏ", "Vừa", "Lớn"), cd.dongHoCo) { m.datCaiDat(cd.copy(dongHoCo = it)) }
+        }
         The {
             DongCongTac("Hiện thời tiết", null, cd.widgetThoiTiet) { m.datCaiDat(cd.copy(widgetThoiTiet = it)) }
             KeNgang()

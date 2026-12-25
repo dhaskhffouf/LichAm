@@ -4,4 +4,17 @@
         <item name="android:windowBackground">#FAF7F0</item>
         <item name="android:colorAccent">#3E9BFF</item>
     </style>
+
+    <!-- 3 mức đậm nhạt cho chữ đồng hồ của widget, chọn trong Cài đặt › Widget.
+         Áp vào TextClock bằng setTextAppearance (RemoteViews không set được Typeface trực tiếp). -->
+    <style name="DongHoNhat" parent="android:TextAppearance">
+        <item name="android:fontFamily">sans-serif-light</item>
+    </style>
+    <style name="DongHoVua" parent="android:TextAppearance">
+        <item name="android:fontFamily">sans-serif-medium</item>
+    </style>
+    <style name="DongHoDam" parent="android:TextAppearance">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textStyle">bold</item>
+    </style>
 </resources>

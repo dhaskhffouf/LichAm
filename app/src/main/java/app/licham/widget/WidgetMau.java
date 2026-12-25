@@ -45,18 +45,36 @@ public final class WidgetMau {
     }
 
     public static WidgetMau cho(int kieu) {
+        return cho(kieu, 0.5f);
+    }
+
+    /**
+     * @param trongSuot Độ trong của kính: 0 = mờ đục (nền gần như một khối màu),
+     *                  1 = trong suốt (gần như chỉ còn viền, thấy rõ hình nền máy).
+     *                  0.5 cho đúng các con số gốc trước khi có tùy chỉnh này.
+     */
+    public static WidgetMau cho(int kieu, float trongSuot) {
+        float t = Math.max(0f, Math.min(1f, trongSuot));
+        // he = 1 đúng bằng t = 0.5 (các con số gốc). Dưới 0.5 tăng dần lên mờ đục hơn (tối đa ~1.7, bị
+        // chặn lại ở hàm co()); trên 0.5 giảm dần xuống trong suốt hơn (còn ~0.3 ở t = 1).
+        float he = 1f + (0.5f - t) * 1.4f;
         switch (kieu) {
             case SANG:
-                return new WidgetMau(kieu, alpha(0xFFFFFFFF, 0.88f), alpha(0xFFFFFFFF, 0.74f), alpha(0xFFFFFFFF, 0.95f),
+                return new WidgetMau(kieu, alpha(0xFFFFFFFF, co(0.88f, he)), alpha(0xFFFFFFFF, co(0.74f, he)), alpha(0xFFFFFFFF, 0.95f),
                         NAVY, 0xFF5E6B86, SAN_HO, alpha(NAVY, 0.08f), alpha(NAVY, 0.07f), alpha(NAVY, 0.12f));
             case TOI:
-                return new WidgetMau(kieu, alpha(0xFF1B2A4A, 0.86f), alpha(0xFF101B33, 0.80f), alpha(0xFFFFFFFF, 0.16f),
+                return new WidgetMau(kieu, alpha(0xFF1B2A4A, co(0.86f, he)), alpha(0xFF101B33, co(0.80f, he)), alpha(0xFFFFFFFF, 0.16f),
                         0xFFFFFFFF, alpha(0xFFFFFFFF, 0.72f), 0xFFFF9A91, alpha(0xFFFFFFFF, 0.12f), alpha(0xFFFFFFFF, 0.10f),
                         alpha(0xFFFFFFFF, 0.16f));
             default:
-                return new WidgetMau(THEO_NEN, alpha(0xFFFFFFFF, 0.34f), alpha(0xFFFFFFFF, 0.14f), alpha(0xFFFFFFFF, 0.50f),
+                return new WidgetMau(THEO_NEN, alpha(0xFFFFFFFF, co(0.34f, he)), alpha(0xFFFFFFFF, co(0.14f, he)), alpha(0xFFFFFFFF, 0.50f),
                         0xFFFFFFFF, alpha(0xFFFFFFFF, 0.82f), 0xFFFFC2BD, alpha(0xFFFFFFFF, 0.22f), alpha(0xFFFFFFFF, 0.20f),
                         alpha(0xFFFFFFFF, 0.28f));
         }
+    }
+
+    /** Co độ mờ gốc theo hệ số [he], giữ trong [0.06, 1]. he=1 giữ nguyên như trước khi có tùy chỉnh. */
+    private static float co(float goc, float he) {
+        return Math.max(0.06f, Math.min(1f, goc * he));
     }
 }

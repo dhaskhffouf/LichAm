@@ -30,6 +30,10 @@ public final class WidgetDuLieu {
     public boolean hienGioHD = true;
     /** true: vẽ luôn giờ vào ảnh (bản xem trước). false: widget dùng TextClock thật để giờ tự chạy. */
     public boolean veGio;
+    /** Độ đậm chữ giờ khi vẽ vào ảnh xem trước: 0 = Nhạt, 1 = Vừa, 2 = Đậm. */
+    public int dongHoDam = 1;
+    /** Hệ số phóng cỡ chữ giờ khi vẽ vào ảnh xem trước: 0 = Nhỏ, 1 = Vừa, 2 = Lớn. */
+    public int dongHoCo = 1;
     /** Vài dòng ngắn cho widget lớn, ví dụ "22/12 · Ngày thành lập Quân đội". */
     public List<String> chipNgay = new ArrayList<>();
 }

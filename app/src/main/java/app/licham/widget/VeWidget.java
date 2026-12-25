@@ -351,13 +351,18 @@ public final class VeWidget {
         float cao = 46f + 12f * k;          // chiều cao dải tuần
         float yS = h - cao;                  // mép trên dải tuần
         float g = 1.12f + 0.05f * k;         // hệ số chữ khối ngày
-        // Giờ: khung 50% rộng × (40% | 52%) cao, chữ tự co, canh giữa theo chiều dọc
+        // Giờ: khung 50% rộng × (40% | 52%) cao, chữ tự co, canh giữa theo chiều dọc.
+        // Độ đậm (Nhạt/Vừa/Đậm) và cỡ chữ (Nhỏ/Vừa/Lớn) theo Cài đặt, chỉ dùng cho ảnh xem trước
+        // trong app — widget thật dùng TextClock + setTextAppearance/autoSize riêng.
+        Typeface tfGio = d.dongHoDam <= 0 ? LIGHT : d.dongHoDam >= 2 ? BOLD : MED;
+        float heSoCo = d.dongHoCo <= 0 ? 0.82f : d.dongHoCo >= 2 ? 1.2f : 1f;
         float bw = w * TI_LE_RONG_GIO, bh = h * tiLeKhungGio(h);
-        float rongMot = rongChu(gio(d), 1f, MED);   // bề rộng chữ giờ ở cỡ 1
-        float co = Math.min(72f, Math.min((bw - 14f - 8f) / rongMot, (bh - 2f) / 1.172f));
+        float rongMot = rongChu(gio(d), 1f, tfGio);   // bề rộng chữ giờ ở cỡ 1
+        float coToiDaKhung = Math.min((bw - 14f - 8f) / rongMot, (bh - 2f) / 1.172f);   // trần do khung cho phép
+        float co = Math.min(coToiDaKhung, 72f * heSoCo);
         if (d.veGio) {
             float dinhDong = (bh + 2f - 1.172f * co) / 2f;
-            chu(gio(d), 14f, dinhDong + 0.928f * co, co, m.chu, MED, Paint.Align.LEFT, 0);
+            chu(gio(d), 14f, dinhDong + 0.928f * co, co, m.chu, tfGio, Paint.Align.LEFT, 0);
         }
         // Cột phải: nơi ở (chừa chỗ cho nút làm mới), nhiệt độ, ô thời tiết
         float x0 = w * TI_LE_RONG_GIO;
