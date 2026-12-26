@@ -91,7 +91,50 @@ object WidgetCapNhat {
         WidgetDongHo::class.java, WidgetToLich::class.java, WidgetThang::class.java,
     )
 
+    private val DONG_HO_IDS = intArrayOf(R.id.dongho_nhat, R.id.dongho, R.id.dongho_dam)
+
+    /** Vẽ một widget. Lỗi ở đâu thì tự lùi về bản đơn giản (chỉ ảnh), không để launcher báo "Can't load widget". */
     fun mot(c: Context, m: AppWidgetManager, id: Int, loai: Int) {
+        try {
+            motDayDu(c, m, id, loai)
+        } catch (e: Exception) {
+            try {
+                motDonGian(c, m, id, loai)
+            } catch (e2: Exception) {
+                // Không còn cách nào, giữ nguyên widget hiện tại
+            }
+        }
+    }
+
+    private fun kichThuoc(m: AppWidgetManager, id: Int, loai: Int): FloatArray {
+        val o = m.getAppWidgetOptions(id)
+        val mac = VeWidget.kichThuocMacDinh(loai)
+        var w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).toFloat()
+        var h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0).toFloat()
+        if (w < 40f) w = mac[0]
+        if (h < 40f) h = mac[1]
+        return floatArrayOf(w, h)
+    }
+
+    /** Bản dự phòng: chỉ một tấm ảnh (có vẽ giờ), bấm vào mở app. */
+    private fun motDonGian(c: Context, m: AppWidgetManager, id: Int, loai: Int) {
+        val kt = kichThuoc(m, id, loai)
+        val cd = Kho.docCaiDat(c)
+        val d = WidgetAnh.duLieu(c, true)
+        val rv = RemoteViews(c.packageName, R.layout.widget_anh)
+        rv.setImageViewBitmap(R.id.anh, WidgetAnh.bitmap(c, loai, kt[0], kt[1], d, cd.widgetKieu, cd.kinhTrongSuot))
+        val mo = PendingIntent.getActivity(
+            c, 0,
+            Intent(c, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, 1)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        rv.setOnClickPendingIntent(R.id.goc, mo)
+        rv.setOnClickPendingIntent(R.id.anh, mo)
+        m.updateAppWidget(id, rv)
+    }
+
+    private fun motDayDu(c: Context, m: AppWidgetManager, id: Int, loai: Int) {
         val o = m.getAppWidgetOptions(id)
         val mac = VeWidget.kichThuocMacDinh(loai)
         var w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).toFloat()
@@ -110,14 +153,18 @@ object WidgetCapNhat {
         rv.setImageViewBitmap(R.id.anh, anh)
         val mau = WidgetMau.cho(cd.widgetKieu, cd.kinhTrongSuot)
         if (laDongHo) {
-            // Độ đậm: RemoteViews không set Typeface trực tiếp được, nên gọi setTextAppearance
-            // (một style riêng cho mỗi mức, xem res/values/styles.xml) rồi mới đặt màu chữ đè lên.
-            rv.setInt(R.id.dongho, "setTextAppearance", kieuChuDongHo(cd.dongHoDam))
-            rv.setTextColor(R.id.dongho, mau.chu)
-            // Lề của giờ đi theo hệ số phóng của bản vẽ (14dp trái, 2dp trên ở cỡ gốc)
+            // Độ đậm: RemoteViews không đổi được kiểu chữ trực tiếp (setTextAppearance làm launcher báo
+            // "Can't load widget"), nên layout có sẵn 3 đồng hồ nhạt/vừa/đậm, chỉ cho hiện một cái.
             val dp = c.resources.displayMetrics.density
             val he = VeWidget.heSo(w, h)
-            rv.setViewPadding(R.id.dongho, (14f * he * dp).roundToInt(), (2f * he * dp).roundToInt(), 0, 0)
+            val chon = when (cd.dongHoDam) { 0 -> 0; 2 -> 2; else -> 1 }
+            for (i in DONG_HO_IDS.indices) {
+                val v = DONG_HO_IDS[i]
+                rv.setViewVisibility(v, if (i == chon) View.VISIBLE else View.GONE)
+                rv.setTextColor(v, mau.chu)
+                // Lề của giờ đi theo hệ số phóng của bản vẽ (14dp trái, 2dp trên ở cỡ gốc)
+                rv.setViewPadding(v, (14f * he * dp).roundToInt(), (2f * he * dp).roundToInt(), 0, 0)
+            }
         }
         // Nút làm mới chỉ có ở các kiểu có thời tiết và còn chỗ trống phía trên bên phải
         val coNut = loai == VeWidget.THOI_TIET || loai == VeWidget.DONG_HO || loai == VeWidget.TO_LICH || loai == VeWidget.THANG
@@ -148,7 +195,7 @@ object WidgetCapNhat {
                 Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
-            rv.setOnClickPendingIntent(R.id.dongho, dh)
+            for (v in DONG_HO_IDS) rv.setOnClickPendingIntent(v, dh)
         }
         m.updateAppWidget(id, rv)
     }
@@ -160,13 +207,6 @@ object WidgetCapNhat {
         0 -> if (cao) R.layout.widget_dong_ho_nho_cao else R.layout.widget_dong_ho_nho
         2 -> if (cao) R.layout.widget_dong_ho_lon_cao else R.layout.widget_dong_ho_lon
         else -> if (cao) R.layout.widget_dong_ho_cao else R.layout.widget_dong_ho
-    }
-
-    /** Style TextAppearance khớp với độ đậm đã đặt (0 Nhạt/1 Vừa/2 Đậm). */
-    private fun kieuChuDongHo(dongHoDam: Int): Int = when (dongHoDam) {
-        0 -> R.style.DongHoNhat
-        2 -> R.style.DongHoDam
-        else -> R.style.DongHoVua
     }
 
     /** Vẽ lại mọi widget đang có trên màn hình chính. */

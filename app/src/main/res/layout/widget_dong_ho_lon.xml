@@ -26,24 +26,65 @@
             android:layout_weight="40"
             android:orientation="horizontal">
 
-            <TextClock
-                android:id="@+id/dongho"
+            <!-- Ba đồng hồ chồng lên nhau (nhạt / vừa / đậm), code chỉ cho hiện một cái bằng setViewVisibility:
+                 RemoteViews không đổi được kiểu chữ trực tiếp (setTextAppearance không dùng được → "Can't load widget"). -->
+            <FrameLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="48"
-                android:autoSizeMaxTextSize="135dp"
-                android:autoSizeMinTextSize="14dp"
-                android:autoSizeStepGranularity="1dp"
-                android:autoSizeTextType="uniform"
-                android:fontFamily="sans-serif-medium"
-                android:format12Hour="HH:mm"
-                android:format24Hour="HH:mm"
-                android:gravity="start|center_vertical"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:paddingStart="14dp"
-                android:paddingTop="2dp"
-                android:textColor="#FFFFFF" />
+                android:layout_weight="48">
+                <TextClock
+                    android:id="@+id/dongho_nhat"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:fontFamily="sans-serif-light"
+                    android:autoSizeMaxTextSize="135dp"
+                    android:autoSizeMinTextSize="14dp"
+                    android:autoSizeStepGranularity="1dp"
+                    android:autoSizeTextType="uniform"
+                    android:format12Hour="HH:mm"
+                    android:format24Hour="HH:mm"
+                    android:gravity="start|center_vertical"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:paddingStart="14dp"
+                    android:paddingTop="2dp"
+                    android:textColor="#FFFFFF" />
+                <TextClock
+                    android:id="@+id/dongho"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:fontFamily="sans-serif-medium"
+                    android:autoSizeMaxTextSize="135dp"
+                    android:autoSizeMinTextSize="14dp"
+                    android:autoSizeStepGranularity="1dp"
+                    android:autoSizeTextType="uniform"
+                    android:format12Hour="HH:mm"
+                    android:format24Hour="HH:mm"
+                    android:gravity="start|center_vertical"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:paddingStart="14dp"
+                    android:paddingTop="2dp"
+                    android:textColor="#FFFFFF" />
+                <TextClock
+                    android:id="@+id/dongho_dam"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:fontFamily="sans-serif"
+                    android:textStyle="bold"
+                    android:autoSizeMaxTextSize="135dp"
+                    android:autoSizeMinTextSize="14dp"
+                    android:autoSizeStepGranularity="1dp"
+                    android:autoSizeTextType="uniform"
+                    android:format12Hour="HH:mm"
+                    android:format24Hour="HH:mm"
+                    android:gravity="start|center_vertical"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:paddingStart="14dp"
+                    android:paddingTop="2dp"
+                    android:textColor="#FFFFFF" />
+            </FrameLayout>
 
             <FrameLayout
                 android:layout_width="0dp"
