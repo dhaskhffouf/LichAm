@@ -324,14 +324,29 @@ public final class VeWidget {
     /** Khung giờ chiếm tỉ lệ này của chiều rộng widget. */
     public static final float TI_LE_RONG_GIO = 0.48f;
 
-    /** Hệ số phóng: bố cục đồng hồ thiết kế ở rộng 306dp, rộng hơn thì phóng đều mọi thứ theo tỉ lệ. */
+    /** Hệ số phóng: bố cục đồng hồ thiết kế ở rộng 340dp, rộng hơn thì phóng đều mọi thứ theo tỉ lệ. */
     public static float heSo(float w, float h) {
-        return Math.max(0.7f, Math.min(1.5f, Math.min(w / 306f, h / 140f)));
+        return Math.max(0.7f, Math.min(1.5f, Math.min(w / 340f, h / 140f)));
     }
 
-    /** Chiều cao "ảo" sau khi quy về bố cục rộng 306dp; dùng để chọn bố cục thấp hay cao. */
+    /** Chiều cao "ảo" sau khi quy về bố cục rộng 340dp; dùng để chọn bố cục thấp hay cao. */
     public static float chieuCaoAo(float w, float h) {
         return h / heSo(w, h);
+    }
+
+    /** Cạnh nút làm mới của widget đồng hồ, dp thật. */
+    public static final float CANH_NUT = 26f;
+
+    /**
+     * Vị trí nút làm mới của widget đồng hồ, dp thật (góc trên-trái của nút): góc dưới phải ô thời tiết.
+     * Trả về {trái, trên}.
+     */
+    public static float[] nutDongHo(float w, float h) {
+        float s = heSo(w, h);
+        float wv = w / s, hv = h / s;
+        float k = Math.max(0f, Math.min(1f, (hv - 140f) / 90f));
+        float duoi = hv - (46f + 12f * k) - 3f;
+        return new float[]{(wv - 16f - 4f) * s - CANH_NUT, (duoi - 4f) * s - CANH_NUT};
     }
 
     private void veDongHo(float w, float h, WidgetDuLieu d) {
@@ -364,13 +379,19 @@ public final class VeWidget {
             float dinhDong = (bh + 2f - 1.172f * co) / 2f;
             chu(gio(d), 14f, dinhDong + 0.928f * co, co, m.chu, tfGio, Paint.Align.LEFT, 0);
         }
-        // Cột phải: nơi ở (chừa chỗ cho nút làm mới), nhiệt độ, ô thời tiết
+        // Cột phải (theo mẫu): nhiệt độ lớn ở góc trên phải, nơi ở hai dòng bên trái nó,
+        // ô thời tiết ở dưới. Nút làm mới nằm ở góc dưới phải của ô thời tiết (xem nutDongHo).
         float x0 = w * TI_LE_RONG_GIO;
         boolean coTT = d.hienThoiTiet && d.coThoiTiet;
+        float duoi = yS - 3f;                              // đáy ô = đáy dòng Âm lịch
         if (coTT) {
-            // Nơi ở chữ to; đủ cao thì tách hai dòng ở dấu phẩy cuối: "Phường X," / "Tỉnh"
-            boolean haiDong = h >= 140f && d.viTri.lastIndexOf(", ") > 0;
-            float rongViTri = w - pd - x0 - 11 - 40;
+            float coT = 31f + 8f * k;
+            String nhiet = d.nhiet + "°";
+            float rongT = rongChu(nhiet, coT, LIGHT);
+            chu(nhiet, w - pd, 10f + 0.74f * coT, coT, m.chu, LIGHT, Paint.Align.RIGHT, 0);
+            // Nơi ở: đủ cao thì tách hai dòng ở dấu phẩy cuối ("Xã X," / "Tỉnh"), chữ to nhưng không bị cắt
+            boolean haiDong = h >= 132f && d.viTri.lastIndexOf(", ") > 0;
+            float rongViTri = w - pd - x0 - 11 - rongT - 6;
             if (haiDong) {
                 int cat = d.viTri.lastIndexOf(", ");
                 diemXanh(x0 + 3.5f, 15);
@@ -382,40 +403,47 @@ public final class VeWidget {
                 diemXanh(x0 + 3.5f, 16);
                 chu(d.viTri, x0 + 11, 21, 14f, m.chu, MED, Paint.Align.LEFT, rongViTri);
             }
-            float duoi = yS - 3f;                          // đáy ô = đáy dòng Âm lịch
-            float top = Math.max(haiDong ? 46f : 32f, duoi - (52f + 50f * k));
+            float top = Math.max(haiDong ? 46f : 36f, duoi - (50f + 46f * k));
             float day = duoi - top;
             float giua = top + day / 2;
             p.reset();
             p.setAntiAlias(true);
             p.setColor(m.rai);
             c.drawRoundRect(x0, top, w - pd, top + day, 14, 14, p);
-            float ic = Math.min(34f + 8f * k, day - 14f);
+            float ic = Math.min(34f + 8f * k, day - 12f);
             VeThoiTiet.ve(c, MaThoiTiet.loai(d.ma), d.banNgay, x0 + 8 + ic / 2, giua, ic);
-            float tx = x0 + 8 + ic + 8;
-            float coNhiet = 24f + 8f * k;
-            float rongNhiet = rongChu(d.nhiet + "°", coNhiet, LIGHT) + 6;
-            float rongChuTT = w - pd - 9 - rongNhiet - tx;
-            boolean ba = day >= 46;
-            String dong2 = khoangNhiet(d);
-            if (rongChu(dong2, 10.5f, REG) * 0.7f > rongChuTT) dong2 = d.thap + "°–" + d.cao + "°";
-            float cm = 13f + 1.5f * k;
-            // ô cao: dòng "Cập nhật" nằm riêng ở đáy ô (không bị nhiệt độ lớn chặn chỗ)
-            boolean capNhatDay = ba && k > 0.3f;
-            chu(d.moTa, tx, giua - (capNhatDay ? 6 : ba ? 8 : 4), cm, m.chu, MED, Paint.Align.LEFT, rongChuTT);
-            chu(dong2, tx, giua + (capNhatDay ? 9 : ba ? 5 : 10), 10.5f, m.chuPhu, REG, Paint.Align.LEFT, rongChuTT);
-            if (capNhatDay) {
-                chu("Cập nhật " + d.luc, x0 + 12, top + day - 10, 9.5f, m.chuPhu, REG, Paint.Align.LEFT, w - pd - x0 - 24);
-            } else if (ba && rongChu("Cập nhật " + d.luc, 9.5f, REG) <= rongChuTT) {
-                chu("Cập nhật " + d.luc, tx, giua + 18, 9.5f, m.chuPhu, REG, Paint.Align.LEFT, rongChuTT);
+            float tx = x0 + 8 + ic + 7;
+            float rongTT = w - pd - 7 - tx;
+            // Ô giờ không còn nhiệt độ lớn nên chữ được cả bề ngang: không bao giờ bị cắt
+            String khoang = d.thap + "°–" + d.cao + "°";
+            String mua = "Mưa " + d.mua + "%";
+            String dongHai = khoang + " · " + mua;
+            float rongCuoi = rongTT - 26f;     // dòng cuối chừa chỗ cho nút làm mới ở góc dưới phải ô
+            boolean vuaCapNhat = rongChu("Cập nhật " + d.luc, 10.5f, REG) <= rongCuoi;
+            java.util.ArrayList<String> dong = new java.util.ArrayList<>();
+            dong.add(d.moTa);
+            if (rongChu(dongHai, 10.5f, REG) <= rongCuoi) {
+                dong.add(dongHai);
+            } else {
+                dong.add(khoang);
+                dong.add(mua);
             }
-            chu(d.nhiet + "°", w - pd - 9, giua + 0.36f * coNhiet, coNhiet, m.chu, LIGHT, Paint.Align.RIGHT, 0);
+            if (vuaCapNhat && day >= 58f && dong.size() < 3) dong.add("Cập nhật " + d.luc);
+            else if (vuaCapNhat && day >= 70f && dong.size() < 4) dong.add("Cập nhật " + d.luc);
+            float cm = 14f + 1.5f * k;
+            float cach = day >= 70f ? 16f : 14f;
+            float y0 = giua - (dong.size() - 1) * cach / 2f + 4f;
+            for (int i = 0; i < dong.size(); i++) {
+                chu(dong.get(i), tx, y0 + i * cach, i == 0 ? cm : 10.5f, i == 0 ? m.chu : m.chuPhu, i == 0 ? MED : REG,
+                        Paint.Align.LEFT, rongTT);
+            }
         }
         float toiDaTrai = (coTT ? x0 : w) - pd - 6;
+        float toiDaAm = toiDaTrai;
         chu(TiengViet.thu(t.duong) + ", " + TiengViet.ngayThang(t.duong), pd, yS - 5 - 15 * g, 15 * g, m.chu, BOLD,
                 Paint.Align.LEFT, toiDaTrai);
         chu("Âm lịch: " + t.am.ngay + " " + TiengViet.thangAm(t.am), pd, yS - 5, 12.5f * g, m.chuPhu, REG,
-                Paint.Align.LEFT, toiDaTrai);
+                Paint.Align.LEFT, toiDaAm);
         // Dải tuần
         List<LuoiThang.O> tuan = d.tuan;
         float cot = (w - 2 * 8f) / 7;

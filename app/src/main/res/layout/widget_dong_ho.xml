@@ -99,15 +99,21 @@
             android:layout_weight="60" />
     </LinearLayout>
 
-    <ImageView
-        android:id="@+id/lammoi"
-        android:layout_width="30dp"
-        android:layout_height="30dp"
-        android:layout_gravity="top|end"
-        android:layout_marginTop="7dp"
-        android:layout_marginEnd="9dp"
-        android:background="@drawable/bg_lam_moi"
-        android:contentDescription="Làm mới"
-        android:padding="6dp"
-        android:src="@drawable/ic_lam_moi" />
+    <!-- Vùng phủ cả widget để đặt nút làm mới bằng lề (setViewPadding): nút nằm ở góc dưới phải ô thời tiết,
+         vị trí tính trong VeWidget.nutDongHo theo cỡ widget. Vùng này không bắt chạm. -->
+    <FrameLayout
+        android:id="@+id/lammoi_vung"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <ImageView
+            android:id="@+id/lammoi"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:layout_gravity="top|start"
+            android:background="@drawable/bg_lam_moi"
+            android:contentDescription="Làm mới"
+            android:padding="5dp"
+            android:src="@drawable/ic_lam_moi" />
+    </FrameLayout>
 </FrameLayout>

@@ -66,7 +66,47 @@ object ViTri {
      * Ưu tiên dữ liệu bản đồ mở (OpenStreetMap, cập nhật theo bản đồ hành chính mới),
      * không được thì hỏi bộ tra địa chỉ của máy.
      */
-    fun tenNoi(c: Context, lat: Double, lon: Double): String? = tenTuBanDo(lat, lon) ?: tenTuMay(c, lat, lon)
+    fun tenNoi(c: Context, lat: Double, lon: Double): String? {
+        val ten = tenTuBanDo(lat, lon) ?: tenTuMay(c, lat, lon) ?: return null
+        if (ten.contains(", ")) return ten
+        // Bản đồ có khi chỉ trả xã/phường mà thiếu tỉnh: hỏi riêng tên tỉnh (bản đồ mở cấp tỉnh, rồi bộ tra của máy)
+        val tinh = tinhTuBanDo(lat, lon) ?: tinhTuMay(c, lat, lon)
+        return ghepTen(ten, tinh) ?: ten
+    }
+
+    private fun tinhTuBanDo(lat: Double, lon: Double): String? {
+        try {
+            val url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=5" +
+                "&accept-language=vi&lat=$lat&lon=$lon"
+            val kn = URL(url).openConnection() as HttpURLConnection
+            kn.connectTimeout = 10_000
+            kn.readTimeout = 12_000
+            kn.setRequestProperty("User-Agent", "LichAm-Android/1.0 (app.licham)")
+            try {
+                if (kn.responseCode != 200) return null
+                val j = JSONObject(kn.inputStream.bufferedReader().use { it.readText() })
+                val dc = j.optJSONObject("address")
+                val t = dc?.docDau("state", "province", "city", "region") ?: j.optString("name", "").trim().ifEmpty { null }
+                return t?.removePrefix("Tỉnh ")?.removePrefix("Thành phố ")?.trim()?.ifEmpty { null }
+            } finally {
+                kn.disconnect()
+            }
+        } catch (e: Exception) {
+            return null
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun tinhTuMay(c: Context, lat: Double, lon: Double): String? {
+        try {
+            if (!Geocoder.isPresent()) return null
+            val ds = Geocoder(c, Locale("vi", "VN")).getFromLocation(lat, lon, 1)
+            val t = if (ds.isNullOrEmpty()) null else ds[0].adminArea
+            return t?.removePrefix("Tỉnh ")?.removePrefix("Thành phố ")?.trim()?.ifEmpty { null }
+        } catch (e: Exception) {
+            return null
+        }
+    }
 
     private fun tenTuBanDo(lat: Double, lon: Double): String? {
         try {

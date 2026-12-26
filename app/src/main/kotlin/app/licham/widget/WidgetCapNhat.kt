@@ -169,6 +169,12 @@ object WidgetCapNhat {
         // Nút làm mới chỉ có ở các kiểu có thời tiết và còn chỗ trống phía trên bên phải
         val coNut = loai == VeWidget.THOI_TIET || loai == VeWidget.DONG_HO || loai == VeWidget.TO_LICH || loai == VeWidget.THANG
         rv.setViewVisibility(R.id.lammoi, if (coNut) View.VISIBLE else View.GONE)
+        if (laDongHo) {
+            // Nút làm mới của đồng hồ nằm ở góc dưới phải ô thời tiết: đặt bằng lề của vùng phủ
+            val dpx = c.resources.displayMetrics.density
+            val nut = VeWidget.nutDongHo(w, h)
+            rv.setViewPadding(R.id.lammoi_vung, (nut[0] * dpx).roundToInt(), (nut[1] * dpx).roundToInt(), 0, 0)
+        }
         if (coNut) {
             rv.setInt(R.id.lammoi, "setColorFilter", mau.chu)
             rv.setOnClickPendingIntent(
