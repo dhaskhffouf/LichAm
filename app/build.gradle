@@ -22,8 +22,8 @@ android {
         minSdk 26
         targetSdk 34
         // .\gradlew phatHanh tự tăng hai số này (muốn nhảy số thì sửa tay trước khi chạy)
-        versionCode 116
-        versionName '1.6'
+        versionCode 117
+        versionName '1.7'
         manifestPlaceholders = [appLabel: 'Lịch Âm']
     }
 
