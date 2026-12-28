@@ -23,11 +23,11 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
-/** Kiểm tra và cài đặt bản cập nhật mới từ GitHub Releases (dhaskhffouf/LichAm). */
+/** Kiểm tra và cài đặt bản cập nhật mới từ GitHub Releases (tieu-kaka/LichAm). */
 public final class Updater {
 
     private static final String LATEST_RELEASE_API =
-            "https://api.github.com/repos/dhaskhffouf/LichAm/releases/latest";
+            "https://api.github.com/repos/tieu-kaka/LichAm/releases/latest";
     private static final String USER_AGENT = "LichAm-Android";
 
     private Updater() {

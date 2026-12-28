@@ -9,7 +9,7 @@ import java.security.MessageDigest
 // SHA-256 của khóa ký (đã ghim sau lần phát hành v1.0). Khóa khác thì lệnh từ chối chạy, vì khóa khác không cài đè được lên bản đang cài.
 // Chỉ đổi khi cố ý chuyển sang khóa mới.
 def khoaDung = '89fd4d09202bfde6417f624f5cfa869fea2e0bad64c82845efc4e27ca76271d4'
-def repo = 'dhaskhffouf/LichAm'
+def repo = 'tieu-kaka/LichAm'
 
 def thuMuc = rootProject.projectDir
 def fileKhoa = rootProject.file('keystore.properties')
