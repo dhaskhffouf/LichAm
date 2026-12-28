@@ -46,7 +46,7 @@ object Kho {
             ten = s.getString("vt_ten", MAC_DINH_TEN) ?: MAC_DINH_TEN,
             lat = (s.getString("vt_lat", null) ?: MAC_DINH_LAT.toString()).toDoubleOrNull() ?: MAC_DINH_LAT,
             lon = (s.getString("vt_lon", null) ?: MAC_DINH_LON.toString()).toDoubleOrNull() ?: MAC_DINH_LON,
-            theoGps = s.getBoolean("vt_gps", false),
+            theoGps = s.getBoolean("vt_gps", true),   // mặc định theo vị trí hiện tại; chọn thành phố tay thì tắt
         )
     }
 

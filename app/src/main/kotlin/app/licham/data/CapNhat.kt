@@ -15,7 +15,7 @@ object CapNhat {
             if (vt.theoGps && ViTri.coQuyen(c)) {
                 val l = ViTri.hienTai(c)
                 if (l != null) {
-                    val ten = ViTri.tenNoi(c, l.latitude, l.longitude) ?: vt.ten
+                    val ten = ViTri.tenNoi(c, l.latitude, l.longitude) ?: "Vị trí của bạn"
                     vt = vt.copy(ten = ten, lat = l.latitude, lon = l.longitude)
                     Kho.luuViTri(c, vt)
                 }

@@ -39,6 +39,21 @@ class MainActivity : ComponentActivity() {
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
+    private val locationPermission =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { kq ->
+            prefs.edit().putBoolean(KEY_ASKED_LOCATION, true).apply()
+            if (kq.values.any { it }) model.daCapQuyenViTri()
+            xinQuyenThongBao()
+        }
+
+    private fun xinQuyenThongBao() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -47,10 +62,18 @@ class MainActivity : ComponentActivity() {
         docTab(intent)
         Nen.len(this, false)
 
-        if (Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        // Lần đầu: xin quyền vị trí (để thời tiết theo nơi đang đứng), xong mới xin quyền thông báo
+        if (!app.licham.data.ViTri.coQuyen(this) && !prefs.getBoolean(KEY_ASKED_LOCATION, false)) {
+            locationPermission.launch(
+                arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION),
+            )
+        } else {
+            // Đã có quyền từ bản trước mà chưa bật "theo vị trí hiện tại": bật một lần rồi tải lại
+            if (app.licham.data.ViTri.coQuyen(this) && !prefs.getBoolean(KEY_GPS_MIGRATED, false)) {
+                prefs.edit().putBoolean(KEY_GPS_MIGRATED, true).apply()
+                model.daCapQuyenViTri()
+            }
+            xinQuyenThongBao()
         }
 
         setContent {
@@ -138,6 +161,8 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_TAB = "tab"
         private const val KEY_AUTO_CHECK = "auto_check"
         private const val KEY_LAST_CHECK = "update_last_check"
+        private const val KEY_ASKED_LOCATION = "asked_location"
+        private const val KEY_GPS_MIGRATED = "gps_migrated"
         private const val KEY_NOTIFIED_TAG = "update_notified_tag"
     }
 }

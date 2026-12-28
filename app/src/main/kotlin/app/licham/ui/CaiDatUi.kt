@@ -94,7 +94,7 @@ fun ManCaiDat(
     val coViTri = remember(luot) { ViTri.coQuyen(ctx) }
     val coBoQuaPin = remember(luot) { boQuaPin(ctx) }
     val xinViTri = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { kq ->
-        if (kq.values.any { it }) m.luotMo = m.luotMo + 1
+        if (kq.values.any { it }) m.daCapQuyenViTri()
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {

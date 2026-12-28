@@ -15,6 +15,7 @@ import app.licham.lich.SuKien
 import app.licham.widget.WidgetCapNhat
 import app.licham.work.Nen
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -66,6 +67,22 @@ class AppModel(context: Context, private val scope: CoroutineScope) {
             } else {
                 loiMang = true
             }
+        }
+    }
+
+    /** Vừa được cấp quyền vị trí: chuyển sang theo vị trí hiện tại và tải lại (đợi lượt tải đang chạy xong nếu có). */
+    fun daCapQuyenViTri() {
+        luotMo = luotMo + 1
+        val v = viTri.copy(theoGps = true)
+        viTri = v
+        Kho.luuViTri(app, v)
+        scope.launch {
+            var cho = 0
+            while (dangTai && cho < 100) {
+                delay(200)
+                cho++
+            }
+            taiThoiTiet()
         }
     }
 
